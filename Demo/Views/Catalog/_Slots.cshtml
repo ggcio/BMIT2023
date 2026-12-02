@@ -59,16 +59,4 @@ else
             }
         }
     </div>
-
-    @* Filled by the script in Detail.cshtml when a slot is clicked *@
-    <div id="panel" hidden>
-        <b>Time:</b> <span id="p-time"></span><br>
-        <b>Peak:</b> <span id="p-peak"></span><br>
-        <b>Price:</b> RM <span id="p-price"></span><br>
-        <b>Spots left:</b> <span id="p-left"></span><br>
-        @if (!User.IsInRole("admin"))
-        {
-            <a id="book" class="btn">Continue to booking</a>
-        }
-    </div>
 }

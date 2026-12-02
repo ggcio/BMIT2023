@@ -210,6 +210,11 @@ public class BookingVM
     [Range(1, int.MaxValue)]
     [DisplayName("Time Slot")]
     public int SlotId { get; set; }
+
+    // Client side: the checkbox must be ticked. Server side: checked in Booking/Create POST.
+    [Required(ErrorMessage = "Please agree to the terms and conditions.")]
+    [DisplayName("I agree to the terms and conditions")]
+    public bool AgreeTerms { get; set; }
 }
 
 public class CheckInVM

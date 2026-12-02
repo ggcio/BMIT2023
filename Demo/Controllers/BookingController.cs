@@ -234,6 +234,17 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
 
         bool isStudent = user.Role == UserRole.student;
 
+        // The member must agree to the terms (a bool always has a value, so [Required] alone cannot check this)
+        if (!vm.AgreeTerms)
+        {
+            ModelState.AddModelError("AgreeTerms", "Please agree to the terms and conditions.");
+
+            ViewBag.Slot = slot;
+            ViewBag.Price = GetPrice(slot!, user);
+            ViewBag.IsStudent = isStudent;
+            return View(vm);
+        }
+
         var booking = new Booking
         {
             Price = GetPrice(slot!, user),

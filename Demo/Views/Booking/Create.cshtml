@@ -39,11 +39,32 @@
 
 <br>
 
+<div class="card">
+    <div class="card-body">
+        <h3>Terms and Conditions</h3>
+        <ul>
+            <li>Each booking is for one one-hour slot only.</li>
+            <li>Public members must pay within 15 minutes, or the slot is released.</li>
+            <li>Public members can cancel up to 24 hours before the slot; refunds are processed by an admin. Students can cancel any time before the slot starts.</li>
+            <li>Show the QR e-ticket at check-in on the booking date. Each e-ticket can be used once only.</li>
+            <li>Follow the facility rules and staff instructions.</li>
+        </ul>
+    </div>
+</div>
+
+<br>
+
 <form class="form" method="post">
     <div asp-validation-summary="ModelOnly"></div>
 
     <input asp-for="SlotId" type="hidden">
-    <span asp-validation-for="SlotId"></span>
+
+    <label>Terms</label>
+    <label><input asp-for="AgreeTerms"> I agree to the terms and conditions</label>
+    <div>
+        <span asp-validation-for="AgreeTerms"></span>
+        <span asp-validation-for="SlotId"></span>
+    </div>
 
     <section>
         <button class="btn">@(isStudent ? "Confirm Booking" : "Book and Pay")</button>
