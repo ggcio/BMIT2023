@@ -37,15 +37,15 @@
         </tr>
         <tr>
             <th>Facility</th>
-            <td>@b.TimeSlot.Facility.Name</td>
+            <td>@b.BookingSlots[0].TimeSlot.Facility.Name</td>
         </tr>
         <tr>
             <th>Date</th>
-            <td>@b.TimeSlot.Date.ToString("dd MMM yyyy (ddd)")</td>
+            <td>@b.BookingSlots[0].TimeSlot.Date.ToString("dd MMM yyyy (ddd)")</td>
         </tr>
         <tr>
             <th>Time</th>
-            <td>@b.TimeSlot.StartTime.ToString("HH:mm") - @b.TimeSlot.EndTime.ToString("HH:mm")</td>
+            <td>@b.BookingSlots[0].TimeSlot.StartTime.ToString("HH:mm") - @b.BookingSlots[0].TimeSlot.EndTime.ToString("HH:mm")</td>
         </tr>
     </table>
 }
@@ -79,8 +79,8 @@ else
                 <td>@r.Id</td>
                 <td>@r.User.Name</td>
                 <td>@(r.User.Role == UserRole.student ? "Student" : "Public")</td>
-                <td>@r.TimeSlot.Facility.Name</td>
-                <td>@r.TimeSlot.StartTime.ToString("HH:mm") - @r.TimeSlot.EndTime.ToString("HH:mm")</td>
+                <td>@r.BookingSlots[0].TimeSlot.Facility.Name</td>
+                <td>@r.BookingSlots[0].TimeSlot.StartTime.ToString("HH:mm") - @r.BookingSlots[0].TimeSlot.EndTime.ToString("HH:mm")</td>
                 <td>
                     <button data-post="/AdminBooking/CheckInById/@r.Id">Check In</button>
                 </td>
@@ -111,8 +111,8 @@ else
             <tr>
                 <td>@c.Id</td>
                 <td>@c.User.Name</td>
-                <td>@c.TimeSlot.Facility.Name</td>
-                <td>@c.TimeSlot.StartTime.ToString("HH:mm") - @c.TimeSlot.EndTime.ToString("HH:mm")</td>
+                <td>@c.BookingSlots[0].TimeSlot.Facility.Name</td>
+                <td>@c.BookingSlots[0].TimeSlot.StartTime.ToString("HH:mm") - @c.BookingSlots[0].TimeSlot.EndTime.ToString("HH:mm")</td>
                 <td>@c.CheckedInAt?.ToString("HH:mm")</td>
             </tr>
         }

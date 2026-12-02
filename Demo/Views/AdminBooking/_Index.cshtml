@@ -31,9 +31,9 @@
         <tr>
             <td>@b.Id</td>
             <td>@b.User.Name</td>
-            <td>@b.TimeSlot.Facility.Name</td>
-            <td>@b.TimeSlot.Date.ToString("dd MMM yyyy")</td>
-            <td>@b.TimeSlot.StartTime.ToString("HH:mm") - @b.TimeSlot.EndTime.ToString("HH:mm")</td>
+            <td>@b.BookingSlots[0].TimeSlot.Facility.Name</td>
+            <td>@b.BookingSlots[0].TimeSlot.Date.ToString("dd MMM yyyy")</td>
+            <td>@b.BookingSlots[0].TimeSlot.StartTime.ToString("HH:mm") - @b.BookingSlots[0].TimeSlot.EndTime.ToString("HH:mm")</td>
             <td>@b.Price.ToString("0.00")</td>
             <td>@status</td>
             <td>@(b.RefundStatus == "RefundDue" ? "Refund due" : b.RefundStatus)</td>

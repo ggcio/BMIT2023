@@ -99,8 +99,8 @@ public class CatalogController(DB db) : Controller
                               EndTime = s.EndTime,
                               IsPeak = s.IsPeak,
                               Price = m.HourlyRate + (s.IsPeak ? m.PeakSurcharge : 0),
-                              SpotsLeft = m.Capacity - s.Bookings.Count(b => b.Status == "Confirmed" ||
-                                                                             (b.Status == "Pending" && b.HoldExpiresAt > now)),
+                              SpotsLeft = m.Capacity - s.BookingSlots.Count(bs => bs.Booking.Status == "Confirmed" ||
+                                                                                 (bs.Booking.Status == "Pending" && bs.Booking.HoldExpiresAt > now)),
                               IsClosed = isToday && s.StartTime <= nowTime,
                           })
                           .ToList();

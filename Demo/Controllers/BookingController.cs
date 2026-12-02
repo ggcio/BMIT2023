@@ -12,9 +12,9 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
     // Active bookings = Confirmed + Pending still within the 15-minute hold
     private int ActiveCount(int slotId)
     {
-        return db.Bookings.Count(b => b.TimeSlotId == slotId &&
-                                      (b.Status == "Confirmed" ||
-                                       (b.Status == "Pending" && b.HoldExpiresAt > DateTime.Now)));
+        return db.BookingSlots.Count(bs => bs.TimeSlotId == slotId &&
+                                           (bs.Booking.Status == "Confirmed" ||
+                                            (bs.Booking.Status == "Pending" && bs.Booking.HoldExpiresAt > DateTime.Now)));
     }
 
     // Return error message, or "" if the slot can be booked
@@ -63,7 +63,8 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
     private Booking? GetBooking(int id)
     {
         return db.Bookings
-                 .Include(b => b.TimeSlot)
+                 .Include(b => b.BookingSlots)
+                 .ThenInclude(bs => bs.TimeSlot)
                  .ThenInclude(s => s.Facility)
                  .Include(b => b.Payment)
                  .FirstOrDefault(b => b.Id == id &&
@@ -74,7 +75,7 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
     private Booking? GetOwnBooking(int slotId)
     {
         return db.Bookings
-                 .FirstOrDefault(b => b.TimeSlotId == slotId &&
+                 .FirstOrDefault(b => b.BookingSlots.Any(bs => bs.TimeSlotId == slotId) &&
                                       b.MemberEmail == User.Identity!.Name &&
                                       (b.Status == "Confirmed" ||
                                        (b.Status == "Pending" && b.HoldExpiresAt > DateTime.Now)));
@@ -104,13 +105,14 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
     private void SendReceipt(int id)
     {
         var b = db.Bookings
-                  .Include(b => b.TimeSlot)
+                  .Include(b => b.BookingSlots)
+                  .ThenInclude(bs => bs.TimeSlot)
                   .ThenInclude(s => s.Facility)
                   .Include(b => b.User)
                   .Include(b => b.Payment)
                   .First(b => b.Id == id);
         var user = b.User;
-        var slot = b.TimeSlot;
+        var slot = b.BookingSlots[0].TimeSlot;
 
         var mail = new MailMessage();
         mail.To.Add(new MailAddress(user.Email, user.Name));
@@ -251,7 +253,8 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
             Status = isStudent ? "Confirmed" : "Pending",
             HoldExpiresAt = isStudent ? null : DateTime.Now.AddMinutes(15),
             MemberEmail = user.Email,
-            TimeSlotId = slot!.Id,
+            // One slot per booking; the slot keeps its own price, Booking.Price is the total
+            BookingSlots = [ new BookingSlot { TimeSlotId = slot!.Id, Price = GetPrice(slot, user) } ],
         };
         db.Bookings.Add(booking);
         db.SaveChanges();
@@ -293,7 +296,7 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
             return RedirectToAction("Confirmation", new { id });
         }
 
-        var slot = booking.TimeSlot;
+        var slot = booking.BookingSlots[0].TimeSlot;
         var site = $"{Request.Scheme}://{Request.Host}";
 
         var options = new SessionCreateOptions
@@ -382,7 +385,7 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
         }
         // Paid after the hold expired and someone else took the slot
         else if (booking.HoldExpiresAt <= DateTime.Now &&
-            ActiveCount(booking.TimeSlotId) >= booking.TimeSlot.Facility.Capacity)
+            ActiveCount(booking.BookingSlots[0].TimeSlotId) >= booking.BookingSlots[0].TimeSlot.Facility.Capacity)
         {
             booking.Status = "Cancelled";
             booking.RefundStatus = "RefundDue";

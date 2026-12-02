@@ -57,23 +57,23 @@
 <table class="table detail">
     <tr>
         <th>Facility</th>
-        <td>@Model.TimeSlot.Facility.Name</td>
+        <td>@Model.BookingSlots[0].TimeSlot.Facility.Name</td>
     </tr>
     <tr>
         <th>Location</th>
-        <td>@Model.TimeSlot.Facility.Location</td>
+        <td>@Model.BookingSlots[0].TimeSlot.Facility.Location</td>
     </tr>
     <tr>
         <th>Date</th>
-        <td>@Model.TimeSlot.Date.ToString("dd MMM yyyy (ddd)")</td>
+        <td>@Model.BookingSlots[0].TimeSlot.Date.ToString("dd MMM yyyy (ddd)")</td>
     </tr>
     <tr>
         <th>Time</th>
-        <td>@Model.TimeSlot.StartTime.ToString("HH:mm") - @Model.TimeSlot.EndTime.ToString("HH:mm")</td>
+        <td>@Model.BookingSlots[0].TimeSlot.StartTime.ToString("HH:mm") - @Model.BookingSlots[0].TimeSlot.EndTime.ToString("HH:mm")</td>
     </tr>
     <tr>
         <th>Peak</th>
-        <td>@(Model.TimeSlot.IsPeak ? "Yes" : "No")</td>
+        <td>@(Model.BookingSlots[0].TimeSlot.IsPeak ? "Yes" : "No")</td>
     </tr>
 </table>
 

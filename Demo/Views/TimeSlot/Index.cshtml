@@ -38,7 +38,7 @@
             <td>@s.Date.ToString("dd MMM yyyy (ddd)")</td>
             <td>@s.StartTime.ToString("HH:mm") - @s.EndTime.ToString("HH:mm")</td>
             <td>@(s.IsPeak ? "Yes" : "No")</td>
-            <td>@s.Bookings.Count</td>
+            <td>@s.BookingSlots.Count</td>
             <td>
                 <button data-get="/TimeSlot/Update/@s.Id">Update</button>
                 <button data-post="/TimeSlot/Delete/@s.Id" data-confirm="Delete this time slot?">Delete</button>

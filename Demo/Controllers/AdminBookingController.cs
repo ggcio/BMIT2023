@@ -17,7 +17,8 @@ public class AdminBookingController(DB db) : Controller
 
         var filtered = db.Bookings
                          .Include(b => b.User)
-                         .Include(b => b.TimeSlot)
+                         .Include(b => b.BookingSlots)
+                         .ThenInclude(bs => bs.TimeSlot)
                          .ThenInclude(s => s.Facility)
                          .Where(b => status == "All" || b.Status == status);
 
@@ -50,7 +51,8 @@ public class AdminBookingController(DB db) : Controller
     {
         var m = db.Bookings
                   .Include(b => b.User)
-                  .Include(b => b.TimeSlot)
+                  .Include(b => b.BookingSlots)
+                  .ThenInclude(bs => bs.TimeSlot)
                   .ThenInclude(s => s.Facility)
                   .Include(b => b.Payment)
                   .FirstOrDefault(b => b.Id == id);
@@ -83,7 +85,8 @@ public class AdminBookingController(DB db) : Controller
 
         var b = db.Bookings
                   .Include(b => b.User)
-                  .Include(b => b.TimeSlot)
+                  .Include(b => b.BookingSlots)
+                  .ThenInclude(bs => bs.TimeSlot)
                   .ThenInclude(s => s.Facility)
                   .FirstOrDefault(b => b.Id == vm.BookingId);
 
@@ -102,7 +105,8 @@ public class AdminBookingController(DB db) : Controller
     public IActionResult CheckInById(int id)
     {
         var b = db.Bookings
-                  .Include(b => b.TimeSlot)
+                  .Include(b => b.BookingSlots)
+                  .ThenInclude(bs => bs.TimeSlot)
                   .FirstOrDefault(b => b.Id == id);
 
         TempData["Info"] = DoCheckIn(b);
@@ -124,9 +128,9 @@ public class AdminBookingController(DB db) : Controller
         {
             return $"Already used: checked in at {b.CheckedInAt:dd MMM yyyy HH:mm}.";
         }
-        else if (b.TimeSlot.Date != DateTime.Today.ToDateOnly())
+        else if (b.BookingSlots[0].TimeSlot.Date != DateTime.Today.ToDateOnly())
         {
-            return $"Wrong date: this booking is for {b.TimeSlot.Date:dd MMM yyyy}.";
+            return $"Wrong date: this booking is for {b.BookingSlots[0].TimeSlot.Date:dd MMM yyyy}.";
         }
 
         b.CheckedInAt = DateTime.Now;
@@ -142,10 +146,11 @@ public class AdminBookingController(DB db) : Controller
 
         var todays = db.Bookings
                        .Include(b => b.User)
-                       .Include(b => b.TimeSlot)
+                       .Include(b => b.BookingSlots)
+                       .ThenInclude(bs => bs.TimeSlot)
                        .ThenInclude(s => s.Facility)
-                       .Where(b => b.Status == "Confirmed" && b.TimeSlot.Date == today)
-                       .OrderBy(b => b.TimeSlot.StartTime)
+                       .Where(b => b.Status == "Confirmed" && b.BookingSlots.Any(bs => bs.TimeSlot.Date == today))
+                       .OrderBy(b => b.BookingSlots.Min(bs => bs.TimeSlot.StartTime))
                        .ToList();
 
         ViewBag.Ready = todays.Where(b => b.CheckedInAt == null).ToList();
