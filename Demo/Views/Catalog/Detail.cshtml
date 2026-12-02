@@ -55,23 +55,17 @@
 </div>
 
 @section foot {
-    <script>
-        // Bound on document, so it still works after AJAX replaces #slots
-        $(document).on('click', '[data-slot]', e => {
-            const b = e.currentTarget;
-
-            $('.slot').removeClass('selected');
-            $(b).addClass('selected');
-
-            $('#p-time').text(b.dataset.time);
-            $('#p-peak').text(b.dataset.peak);
-            $('#p-price').text(b.dataset.price);
-            $('#p-left').text(b.dataset.left);
-            $('#book').attr('href', '/Booking/Create?slotId=' + b.dataset.slot);
-
-            $('#panel').prop('hidden', false);
-        });
-    </script>
+    @* Admins do not book, so their slot buttons do nothing *@
+    @if (!User.IsInRole("admin"))
+    {
+        <script>
+            // Clicking an open slot goes straight to the booking page
+            // (bound on document, so it still works after AJAX replaces #slots)
+            $(document).on('click', '[data-slot]', e => {
+                location = '/Booking/Create?slotId=' + e.currentTarget.dataset.slot;
+            });
+        </script>
+    }
 }
 
 <p>

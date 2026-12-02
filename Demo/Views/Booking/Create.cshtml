@@ -1,34 +1,56 @@
 @model BookingVM
 
 @{
-    ViewBag.Title = "Booking | Create";
+    ViewBag.Title = "Booking Summary";
     TimeSlot slot = ViewBag.Slot;
     decimal price = ViewBag.Price;
     bool isStudent = ViewBag.IsStudent;
+
+    // First photo, as on the facility page (no image when the facility has none)
+    var photo = slot.Facility.Photos.OrderBy(p => p.Id).FirstOrDefault();
 }
 
-<table class="table detail">
-    <tr>
-        <th>Facility</th>
-        <td>@slot.Facility.Name</td>
-    </tr>
-    <tr>
-        <th>Location</th>
-        <td>@slot.Facility.Location</td>
-    </tr>
-    <tr>
-        <th>Date</th>
-        <td>@slot.Date.ToString("dd MMM yyyy (ddd)")</td>
-    </tr>
-    <tr>
-        <th>Time</th>
-        <td>@slot.StartTime.ToString("HH:mm") - @slot.EndTime.ToString("HH:mm") @(slot.IsPeak ? "(Peak)" : "")</td>
-    </tr>
-    <tr>
-        <th>Price</th>
-        <td>@(isStudent ? "Free (Student)" : $"RM {price:F2}")</td>
-    </tr>
-</table>
+<div class="cards">
+    <div class="card">
+        @if (photo != null)
+        {
+            <img src="/photos/@photo.FileName" alt="@slot.Facility.Name">
+        }
+        <div class="card-body">
+            <span class="badge">@slot.Facility.Category.Name</span>
+            <h3>@slot.Facility.Name</h3>
+            <p>@slot.Facility.Location</p>
+            <p>@slot.Date.ToString("ddd, dd MMM yyyy")</p>
+            <p>
+                @slot.StartTime.ToString("HH:mm") - @slot.EndTime.ToString("HH:mm")
+                @if (slot.IsPeak)
+                {
+                    <span class="badge">Peak</span>
+                }
+            </p>
+            <h2>@(isStudent ? "Free (Student)" : $"RM {price:F2}")</h2>
+            @if (isStudent)
+            {
+                <p>Students book for free.</p>
+            }
+        </div>
+    </div>
+</div>
+
+<br>
+
+<div class="card">
+    <div class="card-body">
+        <h3>Terms and Conditions</h3>
+        <ul>
+            <li>Each booking is for one one-hour slot only.</li>
+            <li>Public members must pay within 15 minutes, or the slot is released.</li>
+            <li>Public members can cancel up to 24 hours before the slot; refunds are processed by an admin. Students can cancel any time before the slot starts.</li>
+            <li>Show the QR e-ticket at check-in on the booking date. Each e-ticket can be used once only.</li>
+            <li>Follow the facility rules and staff instructions.</li>
+        </ul>
+    </div>
+</div>
 
 <br>
 
@@ -36,9 +58,16 @@
     <div asp-validation-summary="ModelOnly"></div>
 
     <input asp-for="SlotId" type="hidden">
-    <span asp-validation-for="SlotId"></span>
+
+    <label>Terms</label>
+    <label><input asp-for="AgreeTerms"> I agree to the terms and conditions</label>
+    <div>
+        <span asp-validation-for="AgreeTerms"></span>
+        <span asp-validation-for="SlotId"></span>
+    </div>
 
     <section>
-        <button>@(isStudent ? "Confirm Booking" : "Book and Pay")</button>
+        <button class="btn">@(isStudent ? "Confirm Booking" : "Book and Pay")</button>
+        <a href="/Catalog/Detail/@slot.FacilityId?date=@slot.Date.ToString("yyyy-MM-dd")" class="btn secondary">Back to facility</a>
     </section>
 </form>
