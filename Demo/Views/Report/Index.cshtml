@@ -11,6 +11,14 @@
     var tab = tabs.Contains(Model.Report) ? Model.Report : "Overview";
 
     // Same filters, different tab
+    // The booking's slots in time order: the first slot, and the time range "08:00–11:00 (3 slots)"
+    TimeSlot First(Booking x) => x.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).First().TimeSlot;
+    string Range(Booking x)
+    {
+        var s = x.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).ToList();
+        return $"{s[0].TimeSlot.StartTime:HH:mm}–{s[^1].TimeSlot.EndTime:HH:mm}" + (s.Count > 1 ? $" ({s.Count} slots)" : "");
+    }
+
     string TabUrl(string t)
     {
         var q = Context.Request.Query.Where(kv => kv.Key != "Report")
@@ -217,9 +225,9 @@
                         <td>@b.User.Name</td>
                         <td>@b.User.Email</td>
                         <td>@(b.User.Role == UserRole.student ? "Student" : "Public")</td>
-                        <td>@b.BookingSlots[0].TimeSlot.Facility.Name</td>
-                        <td>@b.BookingSlots[0].TimeSlot.Date.ToString("dd MMM yyyy")</td>
-                        <td>@b.BookingSlots[0].TimeSlot.StartTime.ToString("HH:mm") - @b.BookingSlots[0].TimeSlot.EndTime.ToString("HH:mm")</td>
+                        <td>@First(b).Facility.Name</td>
+                        <td>@First(b).Date.ToString("dd MMM yyyy")</td>
+                        <td>@Range(b)</td>
                         <td><a href="/AdminBooking/Detail/@b.Id">Detail</a></td>
                     </tr>
                 }
@@ -245,6 +253,7 @@
                     <th>Member</th>
                     <th>Facility</th>
                     <th>Date</th>
+                    <th>Time</th>
                     <th>Amount (RM)</th>
                     <th>Refund Status</th>
                     <th></th>
@@ -255,8 +264,9 @@
                     <tr>
                         <td>@b.Id</td>
                         <td>@b.User.Name</td>
-                        <td>@b.BookingSlots[0].TimeSlot.Facility.Name</td>
-                        <td>@b.BookingSlots[0].TimeSlot.Date.ToString("dd MMM yyyy")</td>
+                        <td>@First(b).Facility.Name</td>
+                        <td>@First(b).Date.ToString("dd MMM yyyy")</td>
+                        <td>@Range(b)</td>
                         <td>@((b.Payment?.Amount ?? 0).ToString("0.00"))</td>
                         <td>@(b.RefundStatus == "RefundDue" ? "Refund due" : "Refunded")</td>
                         <td><a href="/AdminBooking/Detail/@b.Id">Detail</a></td>
@@ -322,7 +332,7 @@
             }
             @if (charts.Contains("peakBookingChart"))
             {
-                @:draw('peakBookingChart', 'pie', 'Peak vs Off-peak: Confirmed Bookings', ['Peak', 'Off-peak'], 'Confirmed Bookings', @Json.Serialize(ViewBag.PeakBookingValues), true);
+                @:draw('peakBookingChart', 'pie', 'Peak vs Off-peak: Booked Hours', ['Peak', 'Off-peak'], 'Booked Hours', @Json.Serialize(ViewBag.PeakBookingValues), true);
             }
             @if (charts.Contains("peakRevenueChart"))
             {
