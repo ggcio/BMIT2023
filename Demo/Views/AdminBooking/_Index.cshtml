@@ -2,6 +2,16 @@
 @using X.PagedList.Mvc.Core
 @model IPagedList<Booking>
 
+@{
+    // The booking's slots in time order: the first slot, and the time range "08:00–11:00 (3 slots)"
+    TimeSlot First(Booking x) => x.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).First().TimeSlot;
+    string Range(Booking x)
+    {
+        var s = x.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).ToList();
+        return $"{s[0].TimeSlot.StartTime:HH:mm}–{s[^1].TimeSlot.EndTime:HH:mm}" + (s.Count > 1 ? $" ({s.Count} slots)" : "");
+    }
+}
+
 <p>
     @Model.Count() of @Model.TotalItemCount record(s) |
     Page @Model.PageNumber of @Model.PageCount
@@ -31,9 +41,9 @@
         <tr>
             <td>@b.Id</td>
             <td>@b.User.Name</td>
-            <td>@b.BookingSlots[0].TimeSlot.Facility.Name</td>
-            <td>@b.BookingSlots[0].TimeSlot.Date.ToString("dd MMM yyyy")</td>
-            <td>@b.BookingSlots[0].TimeSlot.StartTime.ToString("HH:mm") - @b.BookingSlots[0].TimeSlot.EndTime.ToString("HH:mm")</td>
+            <td>@First(b).Facility.Name</td>
+            <td>@First(b).Date.ToString("dd MMM yyyy")</td>
+            <td>@Range(b)</td>
             <td>@b.Price.ToString("0.00")</td>
             <td>@status</td>
             <td>@(b.RefundStatus == "RefundDue" ? "Refund due" : b.RefundStatus)</td>

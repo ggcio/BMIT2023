@@ -128,9 +128,10 @@ public class AdminBookingController(DB db) : Controller
         {
             return $"Already used: checked in at {b.CheckedInAt:dd MMM yyyy HH:mm}.";
         }
-        else if (b.BookingSlots[0].TimeSlot.Date != DateTime.Today.ToDateOnly())
+        // All of a booking's slots are on the same day: compare with its first slot's date
+        else if (b.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).First().TimeSlot.Date != DateTime.Today.ToDateOnly())
         {
-            return $"Wrong date: this booking is for {b.BookingSlots[0].TimeSlot.Date:dd MMM yyyy}.";
+            return $"Wrong date: this booking is for {b.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).First().TimeSlot.Date:dd MMM yyyy}.";
         }
 
         b.CheckedInAt = DateTime.Now;

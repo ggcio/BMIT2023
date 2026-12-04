@@ -29,7 +29,8 @@ public class HistoryController(DB db) : Controller
     // Return error message, or "" if the booking can be cancelled
     private string CancelError(Booking b)
     {
-        var slot = b.BookingSlots[0].TimeSlot;
+        // The booking starts when its first slot (in time order) starts
+        var slot = b.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).First().TimeSlot;
         var start = slot.Date.ToDateTime(slot.StartTime);
 
         if ((b.Status != "Pending" && b.Status != "Confirmed") ||
