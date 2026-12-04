@@ -50,6 +50,8 @@ else
             {
                 <button type="button" class="slot @(s.IsPeak ? "peak" : "")"
                         data-slot="@s.Id"
+                        data-start="@s.StartTime.ToString("HH:mm")"
+                        data-end="@s.EndTime.ToString("HH:mm")"
                         data-time="@time"
                         data-peak="@(s.IsPeak ? "Yes" : "No")"
                         data-price="@s.Price.ToString("0.00")"
@@ -59,4 +61,14 @@ else
             }
         }
     </div>
+
+    @* Selection bar, updated by the script in Detail.cshtml (admins do not book) *@
+    @if (!User.IsInRole("admin"))
+    {
+        <div id="panel">
+            <span id="p-summary">No slot selected</span>
+            <p id="p-message"></p>
+            <button type="button" id="book" class="btn" disabled>Continue to booking</button>
+        </div>
+    }
 }
