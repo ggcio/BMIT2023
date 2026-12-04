@@ -207,9 +207,11 @@ public class SlotRowVM
 
 public class BookingVM
 {
-    [Range(1, int.MaxValue)]
-    [DisplayName("Time Slot")]
-    public int SlotId { get; set; }
+    // 1 to 3 slot ids in time order, e.g. "12,13,14"
+    [Required]
+    [RegularExpression(@"^\d+(,\d+){0,2}$", ErrorMessage = "Please choose 1 to 3 slots.")]
+    [DisplayName("Time Slots")]
+    public string SlotIds { get; set; }
 
     // Client side: the checkbox must be ticked. Server side: checked in Booking/Create POST.
     [Required(ErrorMessage = "Please agree to the terms and conditions.")]

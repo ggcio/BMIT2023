@@ -42,14 +42,89 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
         return "";
     }
 
-    private TimeSlot? GetSlot(int slotId)
+    // Check 1 to 3 slot ids, all or nothing. Returns "" and the slots in time order,
+    // or an error message.
+    private string CheckSlots(string? slotIds, out List<TimeSlot> slots)
     {
-        return db.TimeSlots
-                 .Include(s => s.Facility)
-                 .ThenInclude(f => f.Category)
-                 .Include(s => s.Facility)
-                 .ThenInclude(f => f.Photos)
-                 .FirstOrDefault(s => s.Id == slotId);
+        slots = [];
+
+        var ids = ParseSlotIds(slotIds);
+
+        if (ids == null)
+        {
+            return "Please choose 1 to 3 slots.";
+        }
+
+        if (ids.Distinct().Count() != ids.Count)
+        {
+            return "Each slot can be chosen only once.";
+        }
+
+        slots = db.TimeSlots
+                  .Include(s => s.Facility)
+                  .ThenInclude(f => f.Category)
+                  .Include(s => s.Facility)
+                  .ThenInclude(f => f.Photos)
+                  .Where(s => ids.Contains(s.Id))
+                  .OrderBy(s => s.StartTime)
+                  .ToList();
+
+        if (slots.Count != ids.Count)
+        {
+            return "Time slot not found.";
+        }
+
+        var first = slots[0];
+
+        if (slots.Any(s => s.FacilityId != first.FacilityId || s.Date != first.Date))
+        {
+            return "Slots must be at the same facility on the same day.";
+        }
+
+        // Each slot starts when the previous one ends
+        for (int i = 1; i < slots.Count; i++)
+        {
+            if (slots[i].StartTime != slots[i - 1].EndTime)
+            {
+                return "Slots must be back to back.";
+            }
+        }
+
+        // Each slot must still be bookable: not started, within 7 days, not full
+        foreach (var s in slots)
+        {
+            if (SlotError(s) != "")
+            {
+                return $"{s.StartTime:HH:mm} is no longer available.";
+            }
+        }
+
+        return "";
+    }
+
+    // "12,13,14" -> [12, 13, 14]; null unless it is 1 to 3 numbers separated by commas
+    private static List<int>? ParseSlotIds(string? slotIds)
+    {
+        if (slotIds == null || !System.Text.RegularExpressions.Regex.IsMatch(slotIds, @"^\d+(,\d+){0,2}$"))
+        {
+            return null;
+        }
+
+        var ids = new List<int>();
+        foreach (var part in slotIds.Split(','))
+        {
+            if (!int.TryParse(part, out var id)) return null;   // too large for an int
+            ids.Add(id);
+        }
+
+        return ids;
+    }
+
+    // The member's active booking that already holds any of these slots, if any
+    private Booking? GetOwnBooking(string? slotIds)
+    {
+        var ids = ParseSlotIds(slotIds) ?? [];
+        return ids.Select(id => GetOwnBooking(id)).FirstOrDefault(b => b != null);
     }
 
     private decimal GetPrice(TimeSlot slot, User user)
@@ -163,11 +238,24 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
         }
     }
 
-    // GET: Booking/Create?slotId=
-    [Authorize(Roles = "student,public")]
-    public async Task<IActionResult> Create(int slotId)
+    // Summary page data: the slots, each slot's price, the total
+    private void SetSummary(List<TimeSlot> slots, User user)
     {
-        var own = GetOwnBooking(slotId);
+        var prices = slots.Select(s => GetPrice(s, user)).ToList();
+
+        ViewBag.Slots = slots;
+        ViewBag.Prices = prices;
+        ViewBag.Total = prices.Sum();
+        ViewBag.IsStudent = user.Role == UserRole.student;
+    }
+
+    // GET: Booking/Create?slotIds=12,13,14 (the old ?slotId=12 still works as one slot)
+    [Authorize(Roles = "student,public")]
+    public async Task<IActionResult> Create(string? slotIds, int? slotId)
+    {
+        slotIds ??= slotId?.ToString();
+
+        var own = GetOwnBooking(slotIds);
 
         if (own != null)
         {
@@ -175,8 +263,7 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
             return RedirectToAction("Confirmation", new { own.Id });
         }
 
-        var slot = GetSlot(slotId);
-        var error = SlotError(slot);
+        var error = CheckSlots(slotIds, out var slots);
 
         if (error != "")
         {
@@ -194,11 +281,10 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
             return Redirect("/Account/Login");
         }
 
-        ViewBag.Slot = slot;
-        ViewBag.Price = GetPrice(slot!, user);
-        ViewBag.IsStudent = user.Role == UserRole.student;
+        SetSummary(slots, user);
 
-        return View(new BookingVM { SlotId = slotId });
+        // Slot ids in time order
+        return View(new BookingVM { SlotIds = string.Join(",", slots.Select(s => s.Id)) });
     }
 
     // POST: Booking/Create
@@ -206,7 +292,7 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
     [HttpPost]
     public async Task<IActionResult> Create(BookingVM vm)
     {
-        var own = GetOwnBooking(vm.SlotId);
+        var own = GetOwnBooking(vm.SlotIds);
 
         if (own != null)
         {
@@ -214,9 +300,8 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
             return RedirectToAction("Confirmation", new { own.Id });
         }
 
-        // Re-check the slot, it may have become full since the page was loaded
-        var slot = GetSlot(vm.SlotId);
-        var error = ModelState.IsValid ? SlotError(slot) : "Invalid time slot.";
+        // Re-check every slot, one may have become full since the page was loaded
+        var error = CheckSlots(vm.SlotIds, out var slots);
 
         if (error != "")
         {
@@ -241,20 +326,21 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
         {
             ModelState.AddModelError("AgreeTerms", "Please agree to the terms and conditions.");
 
-            ViewBag.Slot = slot;
-            ViewBag.Price = GetPrice(slot!, user);
-            ViewBag.IsStudent = isStudent;
+            SetSummary(slots, user);
             return View(vm);
         }
 
+        // One booking with one BookingSlot per slot; each slot keeps its own price,
+        // Booking.Price is the total (students pay 0)
+        var bookingSlots = slots.Select(s => new BookingSlot { TimeSlotId = s.Id, Price = GetPrice(s, user) }).ToList();
+
         var booking = new Booking
         {
-            Price = GetPrice(slot!, user),
+            Price = bookingSlots.Sum(bs => bs.Price),
             Status = isStudent ? "Confirmed" : "Pending",
             HoldExpiresAt = isStudent ? null : DateTime.Now.AddMinutes(15),
             MemberEmail = user.Email,
-            // One slot per booking; the slot keeps its own price, Booking.Price is the total
-            BookingSlots = [ new BookingSlot { TimeSlotId = slot!.Id, Price = GetPrice(slot, user) } ],
+            BookingSlots = bookingSlots,
         };
         db.Bookings.Add(booking);
         db.SaveChanges();

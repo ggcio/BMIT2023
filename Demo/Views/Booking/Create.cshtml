@@ -2,33 +2,31 @@
 
 @{
     ViewBag.Title = "Booking Summary";
-    TimeSlot slot = ViewBag.Slot;
-    decimal price = ViewBag.Price;
+    List<TimeSlot> slots = ViewBag.Slots;
+    List<decimal> prices = ViewBag.Prices;
+    decimal total = ViewBag.Total;
     bool isStudent = ViewBag.IsStudent;
 
+    // All slots are at the same facility on the same day
+    var facility = slots[0].Facility;
+    var date = slots[0].Date;
+
     // First photo, as on the facility page (no image when the facility has none)
-    var photo = slot.Facility.Photos.OrderBy(p => p.Id).FirstOrDefault();
+    var photo = facility.Photos.OrderBy(p => p.Id).FirstOrDefault();
 }
 
 <div class="cards">
     <div class="card">
         @if (photo != null)
         {
-            <img src="/photos/@photo.FileName" alt="@slot.Facility.Name">
+            <img src="/photos/@photo.FileName" alt="@facility.Name">
         }
         <div class="card-body">
-            <span class="badge">@slot.Facility.Category.Name</span>
-            <h3>@slot.Facility.Name</h3>
-            <p>@slot.Facility.Location</p>
-            <p>@slot.Date.ToString("ddd, dd MMM yyyy")</p>
-            <p>
-                @slot.StartTime.ToString("HH:mm") - @slot.EndTime.ToString("HH:mm")
-                @if (slot.IsPeak)
-                {
-                    <span class="badge">Peak</span>
-                }
-            </p>
-            <h2>@(isStudent ? "Free (Student)" : $"RM {price:F2}")</h2>
+            <span class="badge">@facility.Category.Name</span>
+            <h3>@facility.Name</h3>
+            <p>@facility.Location</p>
+            <p>@date.ToString("ddd, dd MMM yyyy")</p>
+            <h2>@(isStudent ? "Free (Student)" : $"RM {total:F2}")</h2>
             @if (isStudent)
             {
                 <p>Students book for free.</p>
@@ -39,12 +37,38 @@
 
 <br>
 
+<table class="table">
+    <tr>
+        <th>Time</th>
+        <th>Price</th>
+    </tr>
+    @for (int i = 0; i < slots.Count; i++)
+    {
+        <tr>
+            <td>
+                @slots[i].StartTime.ToString("HH:mm") - @slots[i].EndTime.ToString("HH:mm")
+                @if (slots[i].IsPeak)
+                {
+                    <span class="badge">Peak</span>
+                }
+            </td>
+            <td>@(isStudent ? "Free" : $"RM {prices[i]:F2}")</td>
+        </tr>
+    }
+    <tr>
+        <th>Total (@slots.Count slot@(slots.Count > 1 ? "s" : ""))</th>
+        <th>@(isStudent ? "Free (Student)" : $"RM {total:F2}")</th>
+    </tr>
+</table>
+
+<br>
+
 <div class="card">
     <div class="card-body">
         <h3>Terms and Conditions</h3>
         <ul>
-            <li>Each booking is for one one-hour slot only.</li>
-            <li>Public members must pay within 15 minutes, or the slot is released.</li>
+            <li>Each booking is for 1 to 3 back-to-back one-hour slots at one facility on one day.</li>
+            <li>Public members must pay within 15 minutes, or the slots are released.</li>
             <li>Public members can cancel up to 24 hours before the slot; refunds are processed by an admin. Students can cancel any time before the slot starts.</li>
             <li>Show the QR e-ticket at check-in on the booking date. Each e-ticket can be used once only.</li>
             <li>Follow the facility rules and staff instructions.</li>
@@ -57,17 +81,17 @@
 <form class="form" method="post">
     <div asp-validation-summary="ModelOnly"></div>
 
-    <input asp-for="SlotId" type="hidden">
+    <input asp-for="SlotIds" type="hidden">
 
     <label>Terms</label>
     <label><input asp-for="AgreeTerms"> I agree to the terms and conditions</label>
     <div>
         <span asp-validation-for="AgreeTerms"></span>
-        <span asp-validation-for="SlotId"></span>
+        <span asp-validation-for="SlotIds"></span>
     </div>
 
     <section>
         <button class="btn">@(isStudent ? "Confirm Booking" : "Book and Pay")</button>
-        <a href="/Catalog/Detail/@slot.FacilityId?date=@slot.Date.ToString("yyyy-MM-dd")" class="btn secondary">Back to facility</a>
+        <a href="/Catalog/Detail/@facility.Id?date=@date.ToString("yyyy-MM-dd")" class="btn secondary">Back to facility</a>
     </section>
 </form>
