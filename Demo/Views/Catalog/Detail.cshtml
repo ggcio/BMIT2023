@@ -70,20 +70,18 @@
                                           .sort((a, b) => a.dataset.start.localeCompare(b.dataset.start));
             }
 
-            // Refresh the bar: count, time range, total price, and the Continue button
+            // Refresh the bar: count, time range and total price
             function update(message) {
                 const s = selected();
                 $('#p-message').text(message || '');
 
                 if (s.length == 0) {
                     $('#p-summary').text('No slot selected');
-                    $('#book').prop('disabled', true);
                     return;
                 }
 
                 const total = s.reduce((sum, b) => sum + Number(b.dataset.price), 0);
                 $('#p-summary').text(`${s.length} slot(s) selected · ${s[0].dataset.start}–${s[s.length - 1].dataset.end} · RM ${total.toFixed(2)}`);
-                $('#book').prop('disabled', false);
             }
 
             $(document).on('click', '[data-slot]', e => {
@@ -119,6 +117,10 @@
             // Continue with the ticked slots in time order
             $(document).on('click', '#book', () => {
                 const ids = selected().map(b => b.dataset.slot);
+                if (ids.length == 0) {
+                    update('Please select at least one time slot.');
+                    return;
+                }
                 location = '/Booking/Create?slotIds=' + ids.join(',');
             });
         </script>
