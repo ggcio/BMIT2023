@@ -187,7 +187,6 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
                   .Include(b => b.Payment)
                   .First(b => b.Id == id);
         var user = b.User;
-        var slot = b.BookingSlots[0].TimeSlot;
 
         var mail = new MailMessage();
         mail.To.Add(new MailAddress(user.Email, user.Name));
@@ -200,33 +199,7 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
         att.ContentDisposition!.Inline = true;
         mail.Attachments.Add(att);
 
-        var price = b.Price == 0 ? "Free (Student)" : $"RM {b.Price:F2}";
-
-        // One table row: bold label on a grey background, HTML-encoded value
-        string Row(string label, string value) =>
-            $"<tr><td style='border: 1px solid #ccc; padding: 8px; background: #f2f2f2; font-weight: bold'>{label}</td>" +
-            $"<td style='border: 1px solid #ccc; padding: 8px'>{System.Net.WebUtility.HtmlEncode(value)}</td></tr>";
-
-        var rows = Row("Booking ID", b.Id.ToString()) +
-                   Row("Facility", slot.Facility.Name) +
-                   Row("Location", slot.Facility.Location) +
-                   Row("Date", slot.Date.ToString("dd MMM yyyy (ddd)")) +
-                   Row("Time", $"{slot.StartTime:HH:mm} - {slot.EndTime:HH:mm}") +
-                   Row("Price", price);
-
-        if (b.Payment?.PaidAt != null)
-        {
-            rows += Row("Paid At", b.Payment.PaidAt.Value.ToString("dd MMM yyyy HH:mm"));
-        }
-
-        mail.Body = $@"
-            <p>Dear {System.Net.WebUtility.HtmlEncode(user.Name)},</p>
-            <p>Your booking is confirmed.</p>
-            <table style='border-collapse: collapse'>{rows}</table>
-            <p>Show this QR code at check-in:</p>
-            <img src='cid:qr' style='width: 200px; height: 200px'>
-            <p>From, Campus Sports Facility Reservation System</p>
-        ";
+        mail.Body = ReceiptBody(b);
 
         try
         {
@@ -236,6 +209,51 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
         {
             TempData["Info"] = "Booking confirmed, but the receipt email could not be sent.";
         }
+    }
+
+    // Receipt email body: booking details, each slot's time and price, then the QR code (cid:qr).
+    // Needs the booking's User, Payment and BookingSlots (with TimeSlot and Facility).
+    private string ReceiptBody(Booking b)
+    {
+        var slots = b.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).ToList();
+        var first = slots[0].TimeSlot;
+        var last  = slots[^1].TimeSlot;
+
+        var price = b.Price == 0 ? "Free (Student)" : $"RM {b.Price:F2}";
+
+        // One table row: bold label on a grey background, HTML-encoded value
+        string Row(string label, string value) =>
+            $"<tr><td style='border: 1px solid #ccc; padding: 8px; background: #f2f2f2; font-weight: bold'>{label}</td>" +
+            $"<td style='border: 1px solid #ccc; padding: 8px'>{System.Net.WebUtility.HtmlEncode(value)}</td></tr>";
+
+        var rows = Row("Booking ID", b.Id.ToString()) +
+                   Row("Facility", first.Facility.Name) +
+                   Row("Location", first.Facility.Location) +
+                   Row("Date", first.Date.ToString("dd MMM yyyy (ddd)")) +
+                   Row("Time", $"{first.StartTime:HH:mm} - {last.EndTime:HH:mm}") +
+                   Row("Slots", slots.Count.ToString()) +
+                   Row("Price", price);
+
+        if (b.Payment?.PaidAt != null)
+        {
+            rows += Row("Paid At", b.Payment.PaidAt.Value.ToString("dd MMM yyyy HH:mm"));
+        }
+
+        // Small table: each slot's time and price
+        var slotRows = string.Join("", slots.Select(bs =>
+            $"<tr><td style='border: 1px solid #ccc; padding: 4px 8px'>{bs.TimeSlot.StartTime:HH:mm} - {bs.TimeSlot.EndTime:HH:mm}</td>" +
+            $"<td style='border: 1px solid #ccc; padding: 4px 8px'>{System.Net.WebUtility.HtmlEncode(bs.Price == 0 ? "Free" : $"RM {bs.Price:F2}")}</td></tr>"));
+
+        return $@"
+            <p>Dear {System.Net.WebUtility.HtmlEncode(b.User.Name)},</p>
+            <p>Your booking is confirmed.</p>
+            <table style='border-collapse: collapse'>{rows}</table>
+            <p>Slots:</p>
+            <table style='border-collapse: collapse'>{slotRows}</table>
+            <p>Show this QR code at check-in:</p>
+            <img src='cid:qr' style='width: 200px; height: 200px'>
+            <p>From, Campus Sports Facility Reservation System</p>
+        ";
     }
 
     // Summary page data: the slots, each slot's price, the total
@@ -382,29 +400,31 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
             return RedirectToAction("Confirmation", new { id });
         }
 
-        var slot = booking.BookingSlots[0].TimeSlot;
         var site = $"{Request.Scheme}://{Request.Host}";
+
+        // One line item per slot, in time order, at that slot's own price (they add up to Booking.Price)
+        var lineItems = booking.BookingSlots
+                               .OrderBy(bs => bs.TimeSlot.StartTime)
+                               .Select(bs => new SessionLineItemOptions
+                               {
+                                   Quantity = 1,
+                                   PriceData = new SessionLineItemPriceDataOptions
+                                   {
+                                       Currency = "myr",
+                                       UnitAmount = (long)(bs.Price * 100),
+                                       ProductData = new SessionLineItemPriceDataProductDataOptions
+                                       {
+                                           Name = $"{bs.TimeSlot.Facility.Name} {bs.TimeSlot.Date:dd MMM} {bs.TimeSlot.StartTime:HH:mm}–{bs.TimeSlot.EndTime:HH:mm}",
+                                       },
+                                   },
+                               })
+                               .ToList();
 
         var options = new SessionCreateOptions
         {
             Mode = "payment",
             ClientReferenceId = booking.Id.ToString(),
-            LineItems =
-            [
-                new SessionLineItemOptions
-                {
-                    Quantity = 1,
-                    PriceData = new SessionLineItemPriceDataOptions
-                    {
-                        Currency = "myr",
-                        UnitAmount = (long)(booking.Price * 100),
-                        ProductData = new SessionLineItemPriceDataProductDataOptions
-                        {
-                            Name = $"{slot.Facility.Name}, {slot.Date:dd MMM yyyy} {slot.StartTime:HH:mm}",
-                        },
-                    },
-                },
-            ],
+            LineItems = lineItems,
             // {CHECKOUT_SESSION_ID} is filled in by Stripe
             SuccessUrl = site + "/Booking/Success?session_id={CHECKOUT_SESSION_ID}",
             CancelUrl = site + $"/Booking/Cancel/{booking.Id}",
@@ -469,9 +489,10 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
             booking.RefundStatus = "RefundDue";
             TempData["Info"] = "This booking was cancelled, so your payment will be refunded.";
         }
-        // Paid after the hold expired and someone else took the slot
+        // Paid after the hold expired and someone else took any of the slots
+        // (the expired hold no longer counts, so ActiveCount only sees other bookings)
         else if (booking.HoldExpiresAt <= DateTime.Now &&
-            ActiveCount(booking.BookingSlots[0].TimeSlotId) >= booking.BookingSlots[0].TimeSlot.Facility.Capacity)
+                 booking.BookingSlots.Any(bs => ActiveCount(bs.TimeSlotId) >= bs.TimeSlot.Facility.Capacity))
         {
             booking.Status = "Cancelled";
             booking.RefundStatus = "RefundDue";
