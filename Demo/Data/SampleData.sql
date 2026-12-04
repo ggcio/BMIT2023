@@ -4,6 +4,7 @@
 
 -- 1. Delete all rows (child tables first)
 DELETE FROM Payments;
+DELETE FROM BookingSlots;
 DELETE FROM Bookings;
 DELETE FROM TimeSlots;
 DELETE FROM FacilityPhotos;
@@ -13,6 +14,7 @@ DELETE FROM Users;
 
 -- 2. Reseed auto-increment tables
 DBCC CHECKIDENT ('Payments', RESEED, 0);
+DBCC CHECKIDENT ('BookingSlots', RESEED, 0);
 DBCC CHECKIDENT ('Bookings', RESEED, 0);
 DBCC CHECKIDENT ('TimeSlots', RESEED, 0);
 DBCC CHECKIDENT ('FacilityPhotos', RESEED, 0);
@@ -83,23 +85,30 @@ BEGIN
     SET @day = @day + 1;
 END;
 
--- 7. Bookings and payments
+-- 7. Bookings, their slots (BookingSlots) and payments
 DECLARE @slot INT, @booking INT;
 
 -- Student confirmed booking (free, no payment): Court 1, tomorrow 10:00
 SELECT @slot = Id FROM TimeSlots
 WHERE FacilityId = @court1 AND Date = DATEADD(DAY, 1, @today) AND StartTime = '10:00';
 
-INSERT INTO Bookings (Price, Status, HoldExpiresAt, RefundStatus, CheckedInAt, MemberEmail, TimeSlotId)
-VALUES (0.00, 'Confirmed', NULL, 'None', NULL, 'student@student.tarc.edu.my', @slot);
+INSERT INTO Bookings (Price, Status, HoldExpiresAt, RefundStatus, CheckedInAt, MemberEmail)
+VALUES (0.00, 'Confirmed', NULL, 'None', NULL, 'student@student.tarc.edu.my');
+SET @booking = SCOPE_IDENTITY();
+
+INSERT INTO BookingSlots (BookingId, TimeSlotId, Price)
+VALUES (@booking, @slot, 0.00);
 
 -- Public confirmed booking with paid payment: Court 1, tomorrow 19:00 (peak, 10 + 5)
 SELECT @slot = Id FROM TimeSlots
 WHERE FacilityId = @court1 AND Date = DATEADD(DAY, 1, @today) AND StartTime = '19:00';
 
-INSERT INTO Bookings (Price, Status, HoldExpiresAt, RefundStatus, CheckedInAt, MemberEmail, TimeSlotId)
-VALUES (15.00, 'Confirmed', NULL, 'None', NULL, 'm1@gmail.com', @slot);
+INSERT INTO Bookings (Price, Status, HoldExpiresAt, RefundStatus, CheckedInAt, MemberEmail)
+VALUES (15.00, 'Confirmed', NULL, 'None', NULL, 'm1@gmail.com');
 SET @booking = SCOPE_IDENTITY();
+
+INSERT INTO BookingSlots (BookingId, TimeSlotId, Price)
+VALUES (@booking, @slot, 15.00);
 
 INSERT INTO Payments (Amount, StripeReference, Status, PaidAt, BookingId)
 VALUES (15.00, 'cs_test_sample_0001', 'Paid', GETDATE(), @booking);
@@ -108,16 +117,23 @@ VALUES (15.00, 'cs_test_sample_0001', 'Paid', GETDATE(), @booking);
 SELECT @slot = Id FROM TimeSlots
 WHERE FacilityId = @futsalCourt AND Date = DATEADD(DAY, 1, @today) AND StartTime = '18:00';
 
-INSERT INTO Bookings (Price, Status, HoldExpiresAt, RefundStatus, CheckedInAt, MemberEmail, TimeSlotId)
-VALUES (80.00, 'Pending', DATEADD(MINUTE, 15, GETDATE()), 'None', NULL, 'm1@gmail.com', @slot);
+INSERT INTO Bookings (Price, Status, HoldExpiresAt, RefundStatus, CheckedInAt, MemberEmail)
+VALUES (80.00, 'Pending', DATEADD(MINUTE, 15, GETDATE()), 'None', NULL, 'm1@gmail.com');
+SET @booking = SCOPE_IDENTITY();
+
+INSERT INTO BookingSlots (BookingId, TimeSlotId, Price)
+VALUES (@booking, @slot, 80.00);
 
 -- Public cancelled booking, refund due, with payment: Court 2, in 3 days 09:00
 SELECT @slot = Id FROM TimeSlots
 WHERE FacilityId = @court2 AND Date = DATEADD(DAY, 3, @today) AND StartTime = '09:00';
 
-INSERT INTO Bookings (Price, Status, HoldExpiresAt, RefundStatus, CheckedInAt, MemberEmail, TimeSlotId)
-VALUES (10.00, 'Cancelled', NULL, 'RefundDue', NULL, 'm1@gmail.com', @slot);
+INSERT INTO Bookings (Price, Status, HoldExpiresAt, RefundStatus, CheckedInAt, MemberEmail)
+VALUES (10.00, 'Cancelled', NULL, 'RefundDue', NULL, 'm1@gmail.com');
 SET @booking = SCOPE_IDENTITY();
+
+INSERT INTO BookingSlots (BookingId, TimeSlotId, Price)
+VALUES (@booking, @slot, 10.00);
 
 INSERT INTO Payments (Amount, StripeReference, Status, PaidAt, BookingId)
 VALUES (10.00, 'cs_test_sample_0002', 'Paid', DATEADD(DAY, -1, GETDATE()), @booking);

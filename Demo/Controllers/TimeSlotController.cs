@@ -18,7 +18,7 @@ public class TimeSlotController(DB db) : Controller
 
         var m = db.TimeSlots
                   .Include(s => s.Facility)
-                  .Include(s => s.Bookings)
+                  .Include(s => s.BookingSlots)
                   .Where(s => s.Date == date)
                   .Where(s => facilityId == null || s.FacilityId == facilityId)
                   .OrderBy(s => s.Date)
@@ -227,7 +227,7 @@ public class TimeSlotController(DB db) : Controller
             return RedirectToAction("Index");
         }
 
-        if (db.Bookings.Any(b => b.TimeSlotId == s.Id))
+        if (db.BookingSlots.Any(bs => bs.TimeSlotId == s.Id))
         {
             TempData["Info"] = "Cannot update a time slot that has bookings.";
             return RedirectToAction("Index");
@@ -257,7 +257,7 @@ public class TimeSlotController(DB db) : Controller
             return RedirectToAction("Index");
         }
 
-        if (db.Bookings.Any(b => b.TimeSlotId == s.Id))
+        if (db.BookingSlots.Any(bs => bs.TimeSlotId == s.Id))
         {
             TempData["Info"] = "Cannot update a time slot that has bookings.";
             return RedirectToAction("Index");
@@ -324,7 +324,7 @@ public class TimeSlotController(DB db) : Controller
             return RedirectToAction("Index");
         }
 
-        if (db.Bookings.Any(b => b.TimeSlotId == s.Id))
+        if (db.BookingSlots.Any(bs => bs.TimeSlotId == s.Id))
         {
             TempData["Info"] = "Cannot delete a time slot that has bookings.";
         }

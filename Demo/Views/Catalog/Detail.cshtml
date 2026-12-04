@@ -59,10 +59,67 @@
     @if (!User.IsInRole("admin"))
     {
         <script>
-            // Clicking an open slot goes straight to the booking page
-            // (bound on document, so it still works after AJAX replaces #slots)
+            // Members tick up to 3 back-to-back slots. The selection is read from the page, so
+            // changing day (AJAX replaces #slots, including the bar) clears it.
+            // Handlers are bound on document, so they still work after AJAX replaces #slots.
+            const notNext = 'Please choose slots that are next to each other.';
+
+            // Ticked slots in time order
+            function selected() {
+                return $('.slot.selected').get()
+                                          .sort((a, b) => a.dataset.start.localeCompare(b.dataset.start));
+            }
+
+            // Refresh the bar: count, time range, total price, and the Continue button
+            function update(message) {
+                const s = selected();
+                $('#p-message').text(message || '');
+
+                if (s.length == 0) {
+                    $('#p-summary').text('No slot selected');
+                    $('#book').prop('disabled', true);
+                    return;
+                }
+
+                const total = s.reduce((sum, b) => sum + Number(b.dataset.price), 0);
+                $('#p-summary').text(`${s.length} slot(s) selected · ${s[0].dataset.start}–${s[s.length - 1].dataset.end} · RM ${total.toFixed(2)}`);
+                $('#book').prop('disabled', false);
+            }
+
             $(document).on('click', '[data-slot]', e => {
-                location = '/Booking/Create?slotId=' + e.currentTarget.dataset.slot;
+                const b = e.currentTarget;
+                const s = selected();
+
+                if ($(b).hasClass('selected')) {
+                    // Only the first or last ticked slot can be unticked, so the rest stay back to back
+                    if (s.length > 2 && b != s[0] && b != s[s.length - 1]) {
+                        update(notNext);
+                        return;
+                    }
+                    $(b).removeClass('selected');
+                    update();
+                    return;
+                }
+
+                if (s.length >= 3) {
+                    update('You can book up to 3 slots at a time.');
+                    return;
+                }
+
+                // A new slot must start when the selection ends, or end when it starts
+                if (s.length > 0 && b.dataset.start != s[s.length - 1].dataset.end && b.dataset.end != s[0].dataset.start) {
+                    update(notNext);
+                    return;
+                }
+
+                $(b).addClass('selected');
+                update();
+            });
+
+            // Continue with the ticked slots in time order
+            $(document).on('click', '#book', () => {
+                const ids = selected().map(b => b.dataset.slot);
+                location = '/Booking/Create?slotIds=' + ids.join(',');
             });
         </script>
     }

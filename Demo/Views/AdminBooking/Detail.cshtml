@@ -6,6 +6,14 @@
     var status = Model.Status == "Pending" && Model.HoldExpiresAt <= DateTime.Now
                  ? "Pending (expired)"
                  : Model.Status;
+
+    // The booking's slots in time order: the first slot, and the time range "08:00–11:00 (3 slots)"
+    TimeSlot First(Booking x) => x.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).First().TimeSlot;
+    string Range(Booking x)
+    {
+        var s = x.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).ToList();
+        return $"{s[0].TimeSlot.StartTime:HH:mm}–{s[^1].TimeSlot.EndTime:HH:mm}" + (s.Count > 1 ? $" ({s.Count} slots)" : "");
+    }
 }
 
 <table class="table detail">
@@ -57,23 +65,47 @@
 <table class="table detail">
     <tr>
         <th>Facility</th>
-        <td>@Model.TimeSlot.Facility.Name</td>
+        <td>@First(Model).Facility.Name</td>
     </tr>
     <tr>
         <th>Location</th>
-        <td>@Model.TimeSlot.Facility.Location</td>
+        <td>@First(Model).Facility.Location</td>
     </tr>
     <tr>
         <th>Date</th>
-        <td>@Model.TimeSlot.Date.ToString("dd MMM yyyy (ddd)")</td>
+        <td>@First(Model).Date.ToString("dd MMM yyyy (ddd)")</td>
     </tr>
     <tr>
         <th>Time</th>
-        <td>@Model.TimeSlot.StartTime.ToString("HH:mm") - @Model.TimeSlot.EndTime.ToString("HH:mm")</td>
+        <td>@Range(Model)</td>
     </tr>
     <tr>
         <th>Peak</th>
-        <td>@(Model.TimeSlot.IsPeak ? "Yes" : "No")</td>
+        <td>@(Model.BookingSlots.Any(bs => bs.TimeSlot.IsPeak) ? "Yes" : "No")</td>
+    </tr>
+</table>
+
+<table class="table">
+    <tr>
+        <th>Slot</th>
+        <th>Price</th>
+    </tr>
+    @foreach (var bs in Model.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime))
+    {
+        <tr>
+            <td>
+                @bs.TimeSlot.StartTime.ToString("HH:mm") - @bs.TimeSlot.EndTime.ToString("HH:mm")
+                @if (bs.TimeSlot.IsPeak)
+                {
+                    <span class="badge">Peak</span>
+                }
+            </td>
+            <td>@(bs.Price == 0 ? "Free" : $"RM {bs.Price:F2}")</td>
+        </tr>
+    }
+    <tr>
+        <th>Total (@Model.BookingSlots.Count slot@(Model.BookingSlots.Count > 1 ? "s" : ""))</th>
+        <th>@(Model.Price == 0 ? "Free (Student)" : $"RM {Model.Price:F2}")</th>
     </tr>
 </table>
 

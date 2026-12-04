@@ -2,6 +2,11 @@
 
 @{
     ViewBag.Title = "Booking | Confirmation";
+
+    // The booking's slots in time order (same facility, same day)
+    var slots = Model.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).ToList();
+    var first = slots[0].TimeSlot;
+    var last  = slots[^1].TimeSlot;
 }
 
 <table class="table detail">
@@ -11,19 +16,19 @@
     </tr>
     <tr>
         <th>Facility</th>
-        <td>@Model.TimeSlot.Facility.Name</td>
+        <td>@first.Facility.Name</td>
     </tr>
     <tr>
         <th>Location</th>
-        <td>@Model.TimeSlot.Facility.Location</td>
+        <td>@first.Facility.Location</td>
     </tr>
     <tr>
         <th>Date</th>
-        <td>@Model.TimeSlot.Date.ToString("dd MMM yyyy (ddd)")</td>
+        <td>@first.Date.ToString("dd MMM yyyy (ddd)")</td>
     </tr>
     <tr>
         <th>Time</th>
-        <td>@Model.TimeSlot.StartTime.ToString("HH:mm") - @Model.TimeSlot.EndTime.ToString("HH:mm")</td>
+        <td>@first.StartTime.ToString("HH:mm") - @last.EndTime.ToString("HH:mm")</td>
     </tr>
     <tr>
         <th>Price</th>
@@ -32,6 +37,30 @@
     <tr>
         <th>Status</th>
         <td>@Model.Status</td>
+    </tr>
+</table>
+
+<table class="table">
+    <tr>
+        <th>Slot</th>
+        <th>Price</th>
+    </tr>
+    @foreach (var bs in slots)
+    {
+        <tr>
+            <td>
+                @bs.TimeSlot.StartTime.ToString("HH:mm") - @bs.TimeSlot.EndTime.ToString("HH:mm")
+                @if (bs.TimeSlot.IsPeak)
+                {
+                    <span class="badge">Peak</span>
+                }
+            </td>
+            <td>@(bs.Price == 0 ? "Free" : $"RM {bs.Price:F2}")</td>
+        </tr>
+    }
+    <tr>
+        <th>Total (@slots.Count slot@(slots.Count > 1 ? "s" : ""))</th>
+        <th>@(Model.Price == 0 ? "Free (Student)" : $"RM {Model.Price:F2}")</th>
     </tr>
 </table>
 

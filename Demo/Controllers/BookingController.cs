@@ -12,9 +12,9 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
     // Active bookings = Confirmed + Pending still within the 15-minute hold
     private int ActiveCount(int slotId)
     {
-        return db.Bookings.Count(b => b.TimeSlotId == slotId &&
-                                      (b.Status == "Confirmed" ||
-                                       (b.Status == "Pending" && b.HoldExpiresAt > DateTime.Now)));
+        return db.BookingSlots.Count(bs => bs.TimeSlotId == slotId &&
+                                           (bs.Booking.Status == "Confirmed" ||
+                                            (bs.Booking.Status == "Pending" && bs.Booking.HoldExpiresAt > DateTime.Now)));
     }
 
     // Return error message, or "" if the slot can be booked
@@ -42,14 +42,89 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
         return "";
     }
 
-    private TimeSlot? GetSlot(int slotId)
+    // Check 1 to 3 slot ids, all or nothing. Returns "" and the slots in time order,
+    // or an error message.
+    private string CheckSlots(string? slotIds, out List<TimeSlot> slots)
     {
-        return db.TimeSlots
-                 .Include(s => s.Facility)
-                 .ThenInclude(f => f.Category)
-                 .Include(s => s.Facility)
-                 .ThenInclude(f => f.Photos)
-                 .FirstOrDefault(s => s.Id == slotId);
+        slots = [];
+
+        var ids = ParseSlotIds(slotIds);
+
+        if (ids == null)
+        {
+            return "Please choose 1 to 3 slots.";
+        }
+
+        if (ids.Distinct().Count() != ids.Count)
+        {
+            return "Each slot can be chosen only once.";
+        }
+
+        slots = db.TimeSlots
+                  .Include(s => s.Facility)
+                  .ThenInclude(f => f.Category)
+                  .Include(s => s.Facility)
+                  .ThenInclude(f => f.Photos)
+                  .Where(s => ids.Contains(s.Id))
+                  .OrderBy(s => s.StartTime)
+                  .ToList();
+
+        if (slots.Count != ids.Count)
+        {
+            return "Time slot not found.";
+        }
+
+        var first = slots[0];
+
+        if (slots.Any(s => s.FacilityId != first.FacilityId || s.Date != first.Date))
+        {
+            return "Slots must be at the same facility on the same day.";
+        }
+
+        // Each slot starts when the previous one ends
+        for (int i = 1; i < slots.Count; i++)
+        {
+            if (slots[i].StartTime != slots[i - 1].EndTime)
+            {
+                return "Slots must be back to back.";
+            }
+        }
+
+        // Each slot must still be bookable: not started, within 7 days, not full
+        foreach (var s in slots)
+        {
+            if (SlotError(s) != "")
+            {
+                return $"{s.StartTime:HH:mm} is no longer available.";
+            }
+        }
+
+        return "";
+    }
+
+    // "12,13,14" -> [12, 13, 14]; null unless it is 1 to 3 numbers separated by commas
+    private static List<int>? ParseSlotIds(string? slotIds)
+    {
+        if (slotIds == null || !System.Text.RegularExpressions.Regex.IsMatch(slotIds, @"^\d+(,\d+){0,2}$"))
+        {
+            return null;
+        }
+
+        var ids = new List<int>();
+        foreach (var part in slotIds.Split(','))
+        {
+            if (!int.TryParse(part, out var id)) return null;   // too large for an int
+            ids.Add(id);
+        }
+
+        return ids;
+    }
+
+    // The member's active booking that already holds any of these slots, if any
+    private Booking? GetOwnBooking(string? slotIds)
+    {
+        var ids = ParseSlotIds(slotIds) ?? [];
+        return ids.Select(id => GetOwnBooking(id)).FirstOrDefault(b => b != null);
     }
 
     private decimal GetPrice(TimeSlot slot, User user)
@@ -63,7 +138,8 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
     private Booking? GetBooking(int id)
     {
         return db.Bookings
-                 .Include(b => b.TimeSlot)
+                 .Include(b => b.BookingSlots)
+                 .ThenInclude(bs => bs.TimeSlot)
                  .ThenInclude(s => s.Facility)
                  .Include(b => b.Payment)
                  .FirstOrDefault(b => b.Id == id &&
@@ -74,7 +150,7 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
     private Booking? GetOwnBooking(int slotId)
     {
         return db.Bookings
-                 .FirstOrDefault(b => b.TimeSlotId == slotId &&
+                 .FirstOrDefault(b => b.BookingSlots.Any(bs => bs.TimeSlotId == slotId) &&
                                       b.MemberEmail == User.Identity!.Name &&
                                       (b.Status == "Confirmed" ||
                                        (b.Status == "Pending" && b.HoldExpiresAt > DateTime.Now)));
@@ -104,13 +180,13 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
     private void SendReceipt(int id)
     {
         var b = db.Bookings
-                  .Include(b => b.TimeSlot)
+                  .Include(b => b.BookingSlots)
+                  .ThenInclude(bs => bs.TimeSlot)
                   .ThenInclude(s => s.Facility)
                   .Include(b => b.User)
                   .Include(b => b.Payment)
                   .First(b => b.Id == id);
         var user = b.User;
-        var slot = b.TimeSlot;
 
         var mail = new MailMessage();
         mail.To.Add(new MailAddress(user.Email, user.Name));
@@ -123,33 +199,7 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
         att.ContentDisposition!.Inline = true;
         mail.Attachments.Add(att);
 
-        var price = b.Price == 0 ? "Free (Student)" : $"RM {b.Price:F2}";
-
-        // One table row: bold label on a grey background, HTML-encoded value
-        string Row(string label, string value) =>
-            $"<tr><td style='border: 1px solid #ccc; padding: 8px; background: #f2f2f2; font-weight: bold'>{label}</td>" +
-            $"<td style='border: 1px solid #ccc; padding: 8px'>{System.Net.WebUtility.HtmlEncode(value)}</td></tr>";
-
-        var rows = Row("Booking ID", b.Id.ToString()) +
-                   Row("Facility", slot.Facility.Name) +
-                   Row("Location", slot.Facility.Location) +
-                   Row("Date", slot.Date.ToString("dd MMM yyyy (ddd)")) +
-                   Row("Time", $"{slot.StartTime:HH:mm} - {slot.EndTime:HH:mm}") +
-                   Row("Price", price);
-
-        if (b.Payment?.PaidAt != null)
-        {
-            rows += Row("Paid At", b.Payment.PaidAt.Value.ToString("dd MMM yyyy HH:mm"));
-        }
-
-        mail.Body = $@"
-            <p>Dear {System.Net.WebUtility.HtmlEncode(user.Name)},</p>
-            <p>Your booking is confirmed.</p>
-            <table style='border-collapse: collapse'>{rows}</table>
-            <p>Show this QR code at check-in:</p>
-            <img src='cid:qr' style='width: 200px; height: 200px'>
-            <p>From, Campus Sports Facility Reservation System</p>
-        ";
+        mail.Body = ReceiptBody(b);
 
         try
         {
@@ -161,11 +211,69 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
         }
     }
 
-    // GET: Booking/Create?slotId=
-    [Authorize(Roles = "student,public")]
-    public async Task<IActionResult> Create(int slotId)
+    // Receipt email body: booking details, each slot's time and price, then the QR code (cid:qr).
+    // Needs the booking's User, Payment and BookingSlots (with TimeSlot and Facility).
+    private string ReceiptBody(Booking b)
     {
-        var own = GetOwnBooking(slotId);
+        var slots = b.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).ToList();
+        var first = slots[0].TimeSlot;
+        var last  = slots[^1].TimeSlot;
+
+        var price = b.Price == 0 ? "Free (Student)" : $"RM {b.Price:F2}";
+
+        // One table row: bold label on a grey background, HTML-encoded value
+        string Row(string label, string value) =>
+            $"<tr><td style='border: 1px solid #ccc; padding: 8px; background: #f2f2f2; font-weight: bold'>{label}</td>" +
+            $"<td style='border: 1px solid #ccc; padding: 8px'>{System.Net.WebUtility.HtmlEncode(value)}</td></tr>";
+
+        var rows = Row("Booking ID", b.Id.ToString()) +
+                   Row("Facility", first.Facility.Name) +
+                   Row("Location", first.Facility.Location) +
+                   Row("Date", first.Date.ToString("dd MMM yyyy (ddd)")) +
+                   Row("Time", $"{first.StartTime:HH:mm} - {last.EndTime:HH:mm}") +
+                   Row("Slots", slots.Count.ToString()) +
+                   Row("Price", price);
+
+        if (b.Payment?.PaidAt != null)
+        {
+            rows += Row("Paid At", b.Payment.PaidAt.Value.ToString("dd MMM yyyy HH:mm"));
+        }
+
+        // Small table: each slot's time and price
+        var slotRows = string.Join("", slots.Select(bs =>
+            $"<tr><td style='border: 1px solid #ccc; padding: 4px 8px'>{bs.TimeSlot.StartTime:HH:mm} - {bs.TimeSlot.EndTime:HH:mm}</td>" +
+            $"<td style='border: 1px solid #ccc; padding: 4px 8px'>{System.Net.WebUtility.HtmlEncode(bs.Price == 0 ? "Free" : $"RM {bs.Price:F2}")}</td></tr>"));
+
+        return $@"
+            <p>Dear {System.Net.WebUtility.HtmlEncode(b.User.Name)},</p>
+            <p>Your booking is confirmed.</p>
+            <table style='border-collapse: collapse'>{rows}</table>
+            <p>Slots:</p>
+            <table style='border-collapse: collapse'>{slotRows}</table>
+            <p>Show this QR code at check-in:</p>
+            <img src='cid:qr' style='width: 200px; height: 200px'>
+            <p>From, Campus Sports Facility Reservation System</p>
+        ";
+    }
+
+    // Summary page data: the slots, each slot's price, the total
+    private void SetSummary(List<TimeSlot> slots, User user)
+    {
+        var prices = slots.Select(s => GetPrice(s, user)).ToList();
+
+        ViewBag.Slots = slots;
+        ViewBag.Prices = prices;
+        ViewBag.Total = prices.Sum();
+        ViewBag.IsStudent = user.Role == UserRole.student;
+    }
+
+    // GET: Booking/Create?slotIds=12,13,14 (the old ?slotId=12 still works as one slot)
+    [Authorize(Roles = "student,public")]
+    public async Task<IActionResult> Create(string? slotIds, int? slotId)
+    {
+        slotIds ??= slotId?.ToString();
+
+        var own = GetOwnBooking(slotIds);
 
         if (own != null)
         {
@@ -173,8 +281,7 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
             return RedirectToAction("Confirmation", new { own.Id });
         }
 
-        var slot = GetSlot(slotId);
-        var error = SlotError(slot);
+        var error = CheckSlots(slotIds, out var slots);
 
         if (error != "")
         {
@@ -192,11 +299,10 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
             return Redirect("/Account/Login");
         }
 
-        ViewBag.Slot = slot;
-        ViewBag.Price = GetPrice(slot!, user);
-        ViewBag.IsStudent = user.Role == UserRole.student;
+        SetSummary(slots, user);
 
-        return View(new BookingVM { SlotId = slotId });
+        // Slot ids in time order
+        return View(new BookingVM { SlotIds = string.Join(",", slots.Select(s => s.Id)) });
     }
 
     // POST: Booking/Create
@@ -204,7 +310,7 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
     [HttpPost]
     public async Task<IActionResult> Create(BookingVM vm)
     {
-        var own = GetOwnBooking(vm.SlotId);
+        var own = GetOwnBooking(vm.SlotIds);
 
         if (own != null)
         {
@@ -212,9 +318,8 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
             return RedirectToAction("Confirmation", new { own.Id });
         }
 
-        // Re-check the slot, it may have become full since the page was loaded
-        var slot = GetSlot(vm.SlotId);
-        var error = ModelState.IsValid ? SlotError(slot) : "Invalid time slot.";
+        // Re-check every slot, one may have become full since the page was loaded
+        var error = CheckSlots(vm.SlotIds, out var slots);
 
         if (error != "")
         {
@@ -239,19 +344,21 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
         {
             ModelState.AddModelError("AgreeTerms", "Please agree to the terms and conditions.");
 
-            ViewBag.Slot = slot;
-            ViewBag.Price = GetPrice(slot!, user);
-            ViewBag.IsStudent = isStudent;
+            SetSummary(slots, user);
             return View(vm);
         }
 
+        // One booking with one BookingSlot per slot; each slot keeps its own price,
+        // Booking.Price is the total (students pay 0)
+        var bookingSlots = slots.Select(s => new BookingSlot { TimeSlotId = s.Id, Price = GetPrice(s, user) }).ToList();
+
         var booking = new Booking
         {
-            Price = GetPrice(slot!, user),
+            Price = bookingSlots.Sum(bs => bs.Price),
             Status = isStudent ? "Confirmed" : "Pending",
             HoldExpiresAt = isStudent ? null : DateTime.Now.AddMinutes(15),
             MemberEmail = user.Email,
-            TimeSlotId = slot!.Id,
+            BookingSlots = bookingSlots,
         };
         db.Bookings.Add(booking);
         db.SaveChanges();
@@ -293,29 +400,31 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
             return RedirectToAction("Confirmation", new { id });
         }
 
-        var slot = booking.TimeSlot;
         var site = $"{Request.Scheme}://{Request.Host}";
+
+        // One line item per slot, in time order, at that slot's own price (they add up to Booking.Price)
+        var lineItems = booking.BookingSlots
+                               .OrderBy(bs => bs.TimeSlot.StartTime)
+                               .Select(bs => new SessionLineItemOptions
+                               {
+                                   Quantity = 1,
+                                   PriceData = new SessionLineItemPriceDataOptions
+                                   {
+                                       Currency = "myr",
+                                       UnitAmount = (long)(bs.Price * 100),
+                                       ProductData = new SessionLineItemPriceDataProductDataOptions
+                                       {
+                                           Name = $"{bs.TimeSlot.Facility.Name} {bs.TimeSlot.Date:dd MMM} {bs.TimeSlot.StartTime:HH:mm}–{bs.TimeSlot.EndTime:HH:mm}",
+                                       },
+                                   },
+                               })
+                               .ToList();
 
         var options = new SessionCreateOptions
         {
             Mode = "payment",
             ClientReferenceId = booking.Id.ToString(),
-            LineItems =
-            [
-                new SessionLineItemOptions
-                {
-                    Quantity = 1,
-                    PriceData = new SessionLineItemPriceDataOptions
-                    {
-                        Currency = "myr",
-                        UnitAmount = (long)(booking.Price * 100),
-                        ProductData = new SessionLineItemPriceDataProductDataOptions
-                        {
-                            Name = $"{slot.Facility.Name}, {slot.Date:dd MMM yyyy} {slot.StartTime:HH:mm}",
-                        },
-                    },
-                },
-            ],
+            LineItems = lineItems,
             // {CHECKOUT_SESSION_ID} is filled in by Stripe
             SuccessUrl = site + "/Booking/Success?session_id={CHECKOUT_SESSION_ID}",
             CancelUrl = site + $"/Booking/Cancel/{booking.Id}",
@@ -380,9 +489,10 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
             booking.RefundStatus = "RefundDue";
             TempData["Info"] = "This booking was cancelled, so your payment will be refunded.";
         }
-        // Paid after the hold expired and someone else took the slot
+        // Paid after the hold expired and someone else took any of the slots
+        // (the expired hold no longer counts, so ActiveCount only sees other bookings)
         else if (booking.HoldExpiresAt <= DateTime.Now &&
-            ActiveCount(booking.TimeSlotId) >= booking.TimeSlot.Facility.Capacity)
+                 booking.BookingSlots.Any(bs => ActiveCount(bs.TimeSlotId) >= bs.TimeSlot.Facility.Capacity))
         {
             booking.Status = "Cancelled";
             booking.RefundStatus = "RefundDue";

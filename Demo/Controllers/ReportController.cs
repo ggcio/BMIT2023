@@ -97,24 +97,29 @@ public class ReportController(DB db, Helper hp) : Controller
 
         var bookings = db.Bookings
                          .Include(b => b.User)
-                         .Include(b => b.TimeSlot)
+                         .Include(b => b.BookingSlots)
+                         .ThenInclude(bs => bs.TimeSlot)
                          .ThenInclude(s => s.Facility)
                          .ThenInclude(f => f.Category)
                          .Include(b => b.Payment)
-                         .Where(b => facilityIds.Contains(b.TimeSlot.FacilityId) &&
-                                     b.TimeSlot.Date >= from &&
-                                     b.TimeSlot.Date <= to)
-                         .OrderBy(b => b.TimeSlot.Date)
-                         .ThenBy(b => b.TimeSlot.StartTime)
+                         .Where(b => b.BookingSlots.Any(bs => facilityIds.Contains(bs.TimeSlot.FacilityId) &&
+                                                              bs.TimeSlot.Date >= from &&
+                                                              bs.TimeSlot.Date <= to))
+                         .OrderBy(b => b.BookingSlots.Min(bs => bs.TimeSlot.Date))
+                         .ThenBy(b => b.BookingSlots.Min(bs => bs.TimeSlot.StartTime))
                          .ThenBy(b => b.Id)
                          .ToList();
 
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine("Booking ID,Member,Email,Member Type,Facility,Category,Date,Start,End,Peak,Price,Status,Refund Status,Amount Paid,Paid At,Checked In At");
+        sb.AppendLine("Booking ID,Member,Email,Member Type,Facility,Category,Date,Start,End,Slots,Peak Slots,Price,Status,Refund Status,Amount Paid,Paid At,Checked In At");
 
         foreach (var b in bookings)
         {
             var paid = b.Payment?.Status == "Paid";
+
+            // The booking's slots in time order: first start to last end
+            var slots = b.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).Select(bs => bs.TimeSlot).ToList();
+            var first = slots[0];
 
             string[] row =
             [
@@ -122,12 +127,13 @@ public class ReportController(DB db, Helper hp) : Controller
                 b.User.Name,
                 b.User.Email,
                 b.User.Role == UserRole.student ? "Student" : "Public",
-                b.TimeSlot.Facility.Name,
-                b.TimeSlot.Facility.Category.Name,
-                b.TimeSlot.Date.ToString("yyyy-MM-dd"),
-                b.TimeSlot.StartTime.ToString("HH:mm"),
-                b.TimeSlot.EndTime.ToString("HH:mm"),
-                b.TimeSlot.IsPeak ? "Yes" : "No",
+                first.Facility.Name,
+                first.Facility.Category.Name,
+                first.Date.ToString("yyyy-MM-dd"),
+                first.StartTime.ToString("HH:mm"),
+                slots[^1].EndTime.ToString("HH:mm"),
+                slots.Count.ToString(),
+                slots.Count(s => s.IsPeak).ToString(),
                 b.Price.ToString("0.00"),
                 b.Status,
                 b.RefundStatus,
@@ -187,9 +193,11 @@ public class ReportController(DB db, Helper hp) : Controller
                            .Select(f => new
                            {
                                f.Name,
-                               Count = f.TimeSlots.Where(s => s.Date >= from && s.Date <= to)
-                                                  .SelectMany(s => s.Bookings)
-                                                  .Count(b => b.Status == "Confirmed"),
+                               // One per booking, not per slot (a booking's slots are all at one facility)
+                               Count = db.Bookings.Count(b => b.Status == "Confirmed" &&
+                                                              b.BookingSlots.Any(bs => bs.TimeSlot.FacilityId == f.Id &&
+                                                                                       bs.TimeSlot.Date >= from &&
+                                                                                       bs.TimeSlot.Date <= to)),
                            })
                            .ToList();
 
@@ -203,16 +211,19 @@ public class ReportController(DB db, Helper hp) : Controller
         var payments = db.Payments
                          .Where(p => p.Status == "Paid" &&
                                      p.Booking.RefundStatus == "None" &&
-                                     facilityIds.Contains(p.Booking.TimeSlot.FacilityId) &&
+                                     p.Booking.BookingSlots.Any(bs => facilityIds.Contains(bs.TimeSlot.FacilityId)) &&
                                      p.PaidAt >= start &&
                                      p.PaidAt < end)
                          .Select(p => new
                          {
                              p.Amount,
                              PaidDate = p.PaidAt!.Value.Date,
-                             p.Booking.TimeSlot.FacilityId,
-                             p.Booking.TimeSlot.Facility.CategoryId,
-                             p.Booking.TimeSlot.IsPeak,
+                             // Facility and category of the booking's first slot in time order (all slots share them)
+                             FacilityId = p.Booking.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).Select(bs => bs.TimeSlot.FacilityId).FirstOrDefault(),
+                             CategoryId = p.Booking.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).Select(bs => bs.TimeSlot.Facility.CategoryId).FirstOrDefault(),
+                             // Each slot's own price, split by peak and off-peak (the two add up to the booking total)
+                             PeakAmount    = p.Booking.BookingSlots.Where(bs => bs.TimeSlot.IsPeak).Sum(bs => bs.Price),
+                             OffPeakAmount = p.Booking.BookingSlots.Where(bs => !bs.TimeSlot.IsPeak).Sum(bs => bs.Price),
                          })
                          .ToList();
 
@@ -261,18 +272,17 @@ public class ReportController(DB db, Helper hp) : Controller
 
         // (4) Bookings by slot date (summary cards and booking charts) -------
         var bookings = db.Bookings
-                         .Where(b => facilityIds.Contains(b.TimeSlot.FacilityId) &&
-                                     b.TimeSlot.Date >= from &&
-                                     b.TimeSlot.Date <= to)
+                         .Where(b => b.BookingSlots.Any(bs => facilityIds.Contains(bs.TimeSlot.FacilityId) &&
+                                                              bs.TimeSlot.Date >= from &&
+                                                              bs.TimeSlot.Date <= to))
                          .Select(b => new
                          {
                              b.Status,
                              b.RefundStatus,
                              b.CheckedInAt,
-                             b.TimeSlot.Date,
-                             b.TimeSlot.StartTime,
-                             b.TimeSlot.EndTime,
-                             b.TimeSlot.IsPeak,
+                             // The booking's date, and the end of its last slot in time order
+                             Date    = b.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).Select(bs => bs.TimeSlot.Date).FirstOrDefault(),
+                             LastEnd = b.BookingSlots.OrderByDescending(bs => bs.TimeSlot.StartTime).Select(bs => bs.TimeSlot.EndTime).FirstOrDefault(),
                              b.User.Role,
                              Amount = b.Payment == null ? 0 : b.Payment.Amount,
                          })
@@ -280,17 +290,26 @@ public class ReportController(DB db, Helper hp) : Controller
 
         var confirmed = bookings.Where(b => b.Status == "Confirmed").ToList();
 
-        // Peak vs off-peak: confirmed bookings and revenue
-        ViewBag.PeakBookingValues = new[] { confirmed.Count(b => b.IsPeak), confirmed.Count(b => !b.IsPeak) };
-        ViewBag.PeakRevenueValues = new[] { payments.Where(x => x.IsPeak).Sum(x => x.Amount), payments.Where(x => !x.IsPeak).Sum(x => x.Amount) };
+        // Each slot of the Confirmed bookings (booked hours)
+        var confirmedSlots = db.BookingSlots
+                               .Where(bs => bs.Booking.Status == "Confirmed" &&
+                                            facilityIds.Contains(bs.TimeSlot.FacilityId) &&
+                                            bs.TimeSlot.Date >= from &&
+                                            bs.TimeSlot.Date <= to)
+                               .Select(bs => new { bs.TimeSlot.StartTime, bs.TimeSlot.IsPeak })
+                               .ToList();
 
-        // Student vs public: confirmed bookings by the user's role
+        // Peak vs off-peak: booked hours (slots), and revenue (each slot's price)
+        ViewBag.PeakBookingValues = new[] { confirmedSlots.Count(s => s.IsPeak), confirmedSlots.Count(s => !s.IsPeak) };
+        ViewBag.PeakRevenueValues = new[] { payments.Sum(x => x.PeakAmount), payments.Sum(x => x.OffPeakAmount) };
+
+        // Student vs public: confirmed bookings (one per booking) by the user's role
         ViewBag.RoleValues = new[] { confirmed.Count(b => b.Role == UserRole.student), confirmed.Count(b => b.Role == UserRole.@public) };
 
-        // Busiest hours: confirmed bookings by start time, 08:00 to 19:00
+        // Busiest hours: each slot of the Confirmed bookings by start time, 08:00 to 19:00
         var hours = Enumerable.Range(8, 12).ToList();
         ViewBag.HourLabels = hours.Select(h => $"{h:00}:00").ToList();
-        ViewBag.HourValues = hours.Select(h => confirmed.Count(b => b.StartTime.Hour == h)).ToList();
+        ViewBag.HourValues = hours.Select(h => confirmedSlots.Count(s => s.StartTime.Hour == h)).ToList();
 
         // Bookings by slot date
         ViewBag.Total     = bookings.Count;
@@ -310,9 +329,9 @@ public class ReportController(DB db, Helper hp) : Controller
         ViewBag.RefundedCount   = refunded.Count;
         ViewBag.RefundedAmount  = refunded.Sum(b => b.Amount);
 
-        // Attendance: Confirmed bookings whose slot has already ended
+        // Attendance: Confirmed bookings that have ended (their last slot has ended)
         var now   = DateTime.Now;
-        var ended = bookings.Where(b => b.Status == "Confirmed" && b.Date.ToDateTime(b.EndTime) <= now).ToList();
+        var ended = bookings.Where(b => b.Status == "Confirmed" && b.Date.ToDateTime(b.LastEnd) <= now).ToList();
 
         int checkedIn = ended.Count(b => b.CheckedInAt != null);
         int noShows   = ended.Count(b => b.CheckedInAt == null);
@@ -324,22 +343,23 @@ public class ReportController(DB db, Helper hp) : Controller
         // (5) Lists: no-shows and refunds, same bookings as the cards --------
         var listed = db.Bookings
                        .Include(b => b.User)
-                       .Include(b => b.TimeSlot)
+                       .Include(b => b.BookingSlots)
+                       .ThenInclude(bs => bs.TimeSlot)
                        .ThenInclude(s => s.Facility)
                        .Include(b => b.Payment)
-                       .Where(b => facilityIds.Contains(b.TimeSlot.FacilityId) &&
-                                   b.TimeSlot.Date >= from &&
-                                   b.TimeSlot.Date <= to &&
+                       .Where(b => b.BookingSlots.Any(bs => facilityIds.Contains(bs.TimeSlot.FacilityId) &&
+                                                            bs.TimeSlot.Date >= from &&
+                                                            bs.TimeSlot.Date <= to) &&
                                    ((b.Status == "Confirmed" && b.CheckedInAt == null) ||
                                     b.RefundStatus == "RefundDue" || b.RefundStatus == "Refunded"))
-                       .OrderByDescending(b => b.TimeSlot.Date)
-                       .ThenByDescending(b => b.TimeSlot.StartTime)
+                       .OrderByDescending(b => b.BookingSlots.Min(bs => bs.TimeSlot.Date))
+                       .ThenByDescending(b => b.BookingSlots.Min(bs => bs.TimeSlot.StartTime))
                        .ToList();
 
-        // No-shows: Confirmed, slot already ended, never checked in (latest first)
+        // No-shows: Confirmed, last slot already ended, never checked in (latest first)
         ViewBag.NoShowList = listed.Where(b => b.Status == "Confirmed" &&
                                                b.CheckedInAt == null &&
-                                               b.TimeSlot.Date.ToDateTime(b.TimeSlot.EndTime) <= now)
+                                               b.BookingSlots.Max(bs => bs.TimeSlot.Date.ToDateTime(bs.TimeSlot.EndTime)) <= now)
                                    .ToList();
 
         // Refunds: Refund due first, then Refunded, latest first within each

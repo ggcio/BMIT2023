@@ -16,6 +16,7 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<FacilityPhoto> FacilityPhotos { get; set; }
     public DbSet<TimeSlot> TimeSlots { get; set; }
     public DbSet<Booking> Bookings { get; set; }
+    public DbSet<BookingSlot> BookingSlots { get; set; }
     public DbSet<Payment> Payments { get; set; }
 }
 
@@ -137,7 +138,7 @@ public class TimeSlot
 
     // Navigation Properties
     public Facility Facility { get; set; }
-    public List<Booking> Bookings { get; set; } = [];
+    public List<BookingSlot> BookingSlots { get; set; } = [];
 }
 
 // Booking, Payment
@@ -164,15 +165,34 @@ public class Booking
 
     public DateTime? CheckedInAt { get; set; }
 
-    // Foreign Keys (MemberEmail, TimeSlotId)
+    // Foreign Keys (MemberEmail)
     [ForeignKey(nameof(User))]
     public string MemberEmail { get; set; }
-    public int TimeSlotId { get; set; }
 
     // Navigation Properties
     public User User { get; set; }
-    public TimeSlot TimeSlot { get; set; }
+    public List<BookingSlot> BookingSlots { get; set; } = [];
     public Payment? Payment { get; set; }
+}
+
+// Bridge between a booking and the time slots it holds (one slot per booking for now)
+[Index(nameof(BookingId), nameof(TimeSlotId), IsUnique = true)]
+public class BookingSlot
+{
+    [Key, DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    public int Id { get; set; }
+
+    // Price of this slot when the booking was made
+    [Precision(6, 2)]
+    public decimal Price { get; set; }
+
+    // Foreign Keys
+    public int BookingId { get; set; }
+    public int TimeSlotId { get; set; }
+
+    // Navigation Properties
+    public Booking Booking { get; set; }
+    public TimeSlot TimeSlot { get; set; }
 }
 
 public class Payment

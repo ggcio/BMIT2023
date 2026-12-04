@@ -12,11 +12,12 @@ public class HistoryController(DB db) : Controller
     {
         // Only the logged-in user's bookings, latest slot first
         var m = db.Bookings
-                  .Include(b => b.TimeSlot)
+                  .Include(b => b.BookingSlots)
+                  .ThenInclude(bs => bs.TimeSlot)
                   .ThenInclude(s => s.Facility)
                   .Where(b => b.MemberEmail == User.Identity!.Name)
-                  .OrderByDescending(b => b.TimeSlot.Date)
-                  .ThenByDescending(b => b.TimeSlot.StartTime)
+                  .OrderByDescending(b => b.BookingSlots.Min(bs => bs.TimeSlot.Date))
+                  .ThenByDescending(b => b.BookingSlots.Min(bs => bs.TimeSlot.StartTime))
                   .ToList();
 
         // Rows that get a Cancel button
@@ -28,7 +29,9 @@ public class HistoryController(DB db) : Controller
     // Return error message, or "" if the booking can be cancelled
     private string CancelError(Booking b)
     {
-        var start = b.TimeSlot.Date.ToDateTime(b.TimeSlot.StartTime);
+        // The booking starts when its first slot (in time order) starts
+        var slot = b.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).First().TimeSlot;
+        var start = slot.Date.ToDateTime(slot.StartTime);
 
         if ((b.Status != "Pending" && b.Status != "Confirmed") ||
             b.CheckedInAt != null ||
@@ -51,7 +54,8 @@ public class HistoryController(DB db) : Controller
     public IActionResult Cancel(int id)
     {
         var b = db.Bookings
-                  .Include(b => b.TimeSlot)
+                  .Include(b => b.BookingSlots)
+                  .ThenInclude(bs => bs.TimeSlot)
                   .Include(b => b.Payment)
                   .FirstOrDefault(b => b.Id == id && b.MemberEmail == User.Identity!.Name);
 

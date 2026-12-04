@@ -3,6 +3,14 @@
 @{
     ViewBag.Title = "Booking | Check In";
     Booking? b = ViewBag.Booking;
+
+    // The booking's slots in time order: the first slot, and the time range "08:00–11:00 (3 slots)"
+    TimeSlot First(Booking x) => x.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).First().TimeSlot;
+    string Range(Booking x)
+    {
+        var s = x.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).ToList();
+        return $"{s[0].TimeSlot.StartTime:HH:mm}–{s[^1].TimeSlot.EndTime:HH:mm}" + (s.Count > 1 ? $" ({s.Count} slots)" : "");
+    }
 }
 
 <form method="post" class="form">
@@ -37,15 +45,15 @@
         </tr>
         <tr>
             <th>Facility</th>
-            <td>@b.TimeSlot.Facility.Name</td>
+            <td>@First(b).Facility.Name</td>
         </tr>
         <tr>
             <th>Date</th>
-            <td>@b.TimeSlot.Date.ToString("dd MMM yyyy (ddd)")</td>
+            <td>@First(b).Date.ToString("dd MMM yyyy (ddd)")</td>
         </tr>
         <tr>
             <th>Time</th>
-            <td>@b.TimeSlot.StartTime.ToString("HH:mm") - @b.TimeSlot.EndTime.ToString("HH:mm")</td>
+            <td>@Range(b)</td>
         </tr>
     </table>
 }
@@ -79,8 +87,8 @@ else
                 <td>@r.Id</td>
                 <td>@r.User.Name</td>
                 <td>@(r.User.Role == UserRole.student ? "Student" : "Public")</td>
-                <td>@r.TimeSlot.Facility.Name</td>
-                <td>@r.TimeSlot.StartTime.ToString("HH:mm") - @r.TimeSlot.EndTime.ToString("HH:mm")</td>
+                <td>@First(r).Facility.Name</td>
+                <td>@Range(r)</td>
                 <td>
                     <button data-post="/AdminBooking/CheckInById/@r.Id">Check In</button>
                 </td>
@@ -111,8 +119,8 @@ else
             <tr>
                 <td>@c.Id</td>
                 <td>@c.User.Name</td>
-                <td>@c.TimeSlot.Facility.Name</td>
-                <td>@c.TimeSlot.StartTime.ToString("HH:mm") - @c.TimeSlot.EndTime.ToString("HH:mm")</td>
+                <td>@First(c).Facility.Name</td>
+                <td>@Range(c)</td>
                 <td>@c.CheckedInAt?.ToString("HH:mm")</td>
             </tr>
         }

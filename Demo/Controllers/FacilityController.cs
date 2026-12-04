@@ -273,7 +273,7 @@ public class FacilityController(DB db, Helper hp) : Controller
 
         if (f != null)
         {
-            if (db.Bookings.Any(b => b.TimeSlot.FacilityId == f.Id))
+            if (db.BookingSlots.Any(bs => bs.TimeSlot.FacilityId == f.Id))
             {
                 TempData["Info"] = "Cannot delete a facility that has bookings.";
             }
