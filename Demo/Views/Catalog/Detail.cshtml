@@ -78,18 +78,20 @@
                 info.text(message);
             }
 
-            // Refresh the bar: count, time range and total price
+            // Refresh the bar: first line the count, second line the time range and total price
             function update(message) {
                 const s = selected();
                 if (message) show(message);
 
                 if (s.length == 0) {
-                    $('#p-summary').text('No slot selected');
+                    $('#p-count').text('No slot selected');
+                    $('#p-detail').css('color', 'var(--muted)').text('Tick up to 3 back-to-back slots.');
                     return;
                 }
 
                 const total = s.reduce((sum, b) => sum + Number(b.dataset.price), 0);
-                $('#p-summary').text(`${s.length} slot(s) selected · ${s[0].dataset.start}–${s[s.length - 1].dataset.end} · RM ${total.toFixed(2)}`);
+                $('#p-count').text(s.length == 1 ? '1 slot selected' : `${s.length} slots selected`);
+                $('#p-detail').css('color', '').html(`${s[0].dataset.start}–${s[s.length - 1].dataset.end} · Total <b>RM ${total.toFixed(2)}</b>`);
             }
 
             $(document).on('click', '[data-slot]', e => {
