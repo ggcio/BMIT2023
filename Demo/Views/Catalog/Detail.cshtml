@@ -70,10 +70,18 @@
                                           .sort((a, b) => a.dataset.start.localeCompare(b.dataset.start));
             }
 
+            // Show a message in the layout's top pop-up. Clearing it first and reading
+            // offsetWidth restarts the animation, so the same message shows again.
+            function show(message) {
+                const info = $('.info').text('');
+                info[0].offsetWidth;
+                info.text(message);
+            }
+
             // Refresh the bar: count, time range and total price
             function update(message) {
                 const s = selected();
-                $('#p-message').text(message || '');
+                if (message) show(message);
 
                 if (s.length == 0) {
                     $('#p-summary').text('No slot selected');
