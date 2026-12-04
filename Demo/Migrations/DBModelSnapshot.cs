@@ -54,16 +54,39 @@ namespace Demo.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
 
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberEmail");
+
+                    b.ToTable("Bookings");
+                });
+
+            modelBuilder.Entity("Demo.Models.BookingSlot", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BookingId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("decimal(6,2)");
+
                     b.Property<int>("TimeSlotId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("MemberEmail");
-
                     b.HasIndex("TimeSlotId");
 
-                    b.ToTable("Bookings");
+                    b.HasIndex("BookingId", "TimeSlotId")
+                        .IsUnique();
+
+                    b.ToTable("BookingSlots");
                 });
 
             modelBuilder.Entity("Demo.Models.Category", b =>
@@ -274,15 +297,26 @@ namespace Demo.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Demo.Models.BookingSlot", b =>
+                {
+                    b.HasOne("Demo.Models.Booking", "Booking")
+                        .WithMany("BookingSlots")
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("Demo.Models.TimeSlot", "TimeSlot")
-                        .WithMany("Bookings")
+                        .WithMany("BookingSlots")
                         .HasForeignKey("TimeSlotId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("TimeSlot");
+                    b.Navigation("Booking");
 
-                    b.Navigation("User");
+                    b.Navigation("TimeSlot");
                 });
 
             modelBuilder.Entity("Demo.Models.Facility", b =>
@@ -331,6 +365,8 @@ namespace Demo.Migrations
 
             modelBuilder.Entity("Demo.Models.Booking", b =>
                 {
+                    b.Navigation("BookingSlots");
+
                     b.Navigation("Payment");
                 });
 
@@ -348,7 +384,7 @@ namespace Demo.Migrations
 
             modelBuilder.Entity("Demo.Models.TimeSlot", b =>
                 {
-                    b.Navigation("Bookings");
+                    b.Navigation("BookingSlots");
                 });
 
             modelBuilder.Entity("Demo.Models.User", b =>
