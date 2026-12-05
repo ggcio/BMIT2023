@@ -133,6 +133,9 @@ public class TimeSlot
 
     public bool IsPeak { get; set; }
 
+    // Blocked by an admin: closed to users
+    public bool IsBlocked { get; set; }
+
     // Foreign Keys
     public int FacilityId { get; set; }
 

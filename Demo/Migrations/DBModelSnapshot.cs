@@ -222,6 +222,9 @@ namespace Demo.Migrations
                     b.Property<int>("FacilityId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsBlocked")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsPeak")
                         .HasColumnType("bit");
 
