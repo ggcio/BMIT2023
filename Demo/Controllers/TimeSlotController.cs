@@ -105,6 +105,8 @@ public class TimeSlotController(DB db) : Controller
             EndDate = DateTime.Today.AddDays(6).ToDateOnly(),
         };
 
+        ViewBag.CategoryList = new SelectList(db.Categories.OrderBy(c => c.Name), "Id", "Name");
+        ViewBag.FacilityList = new SelectList(db.Facilities.OrderBy(f => f.Name), "Id", "Name");
         return View(vm);
     }
 
@@ -130,6 +132,45 @@ public class TimeSlotController(DB db) : Controller
             vm.EndDate.DayNumber - vm.StartDate.DayNumber + 1 > 31)
         {
             ModelState.AddModelError("EndDate", "Date range must not exceed 31 days.");
+        }
+
+        if (ModelState.IsValid("StartTime") &&
+            (vm.StartTime.Minute != 0 || vm.StartTime.Second != 0 ||
+             vm.StartTime.Hour < 8 || vm.StartTime.Hour > 19))
+        {
+            ModelState.AddModelError("StartTime", "Start Time must be on the hour from 08:00 to 19:00.");
+        }
+
+        if (ModelState.IsValid("EndTime") &&
+            (vm.EndTime.Minute != 0 || vm.EndTime.Second != 0 ||
+             vm.EndTime.Hour < 9 || vm.EndTime.Hour > 20))
+        {
+            ModelState.AddModelError("EndTime", "End Time must be on the hour from 09:00 to 20:00.");
+        }
+
+        if (ModelState.IsValid("StartTime") && ModelState.IsValid("EndTime") && vm.EndTime <= vm.StartTime)
+        {
+            ModelState.AddModelError("EndTime", "End Time must be after Start Time.");
+        }
+
+        if (ModelState.IsValid("CategoryId") && vm.CategoryId != null &&
+            !db.Categories.Any(c => c.Id == vm.CategoryId))
+        {
+            ModelState.AddModelError("CategoryId", "Invalid Category.");
+        }
+
+        if (ModelState.IsValid("FacilityId") && vm.FacilityId != null)
+        {
+            var facility = db.Facilities.Find(vm.FacilityId);
+
+            if (facility == null)
+            {
+                ModelState.AddModelError("FacilityId", "Invalid Facility.");
+            }
+            else if (ModelState.IsValid("CategoryId") && vm.CategoryId != null && facility.CategoryId != vm.CategoryId)
+            {
+                ModelState.AddModelError("FacilityId", "Facility is not in the selected category.");
+            }
         }
 
         if (ModelState.IsValid("PeakFrom") && ModelState.IsValid("PeakTo"))
@@ -162,10 +203,24 @@ public class TimeSlotController(DB db) : Controller
 
         if (!ModelState.IsValid)
         {
+            ViewBag.CategoryList = new SelectList(db.Categories.OrderBy(c => c.Name), "Id", "Name");
+            ViewBag.FacilityList = new SelectList(db.Facilities.OrderBy(f => f.Name), "Id", "Name");
             return View(vm);
         }
 
-        var facilityIds = db.Facilities.Select(f => f.Id).ToList();
+        // One facility, else one category's facilities, else all
+        var facilities = db.Facilities.AsQueryable();
+
+        if (vm.FacilityId != null)
+        {
+            facilities = facilities.Where(f => f.Id == vm.FacilityId);
+        }
+        else if (vm.CategoryId != null)
+        {
+            facilities = facilities.Where(f => f.CategoryId == vm.CategoryId);
+        }
+
+        var facilityIds = facilities.Select(f => f.Id).ToList();
 
         // Load the existing slots in the range once, then check them in memory
         var existing = db.TimeSlots
@@ -184,7 +239,7 @@ public class TimeSlotController(DB db) : Controller
             {
                 var date = vm.StartDate.AddDays(d);
 
-                for (int hour = 8; hour <= 19; hour++)
+                for (int hour = vm.StartTime.Hour; hour < vm.EndTime.Hour; hour++)
                 {
                     var start = new TimeOnly(hour, 0);
 
