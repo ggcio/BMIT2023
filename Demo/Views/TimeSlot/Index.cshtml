@@ -2,6 +2,16 @@
 
 @{
     ViewBag.Title = "Time Slot | Index";
+
+    var date = DateOnly.Parse(ViewBag.Date);
+    var today = DateTime.Today.ToDateOnly();
+    var now = DateTime.Now.ToTimeOnly();
+    var active = (Dictionary<int, int>)ViewBag.Active;
+    var categories = (SelectList)ViewBag.CategoryList;
+
+    // Keep the current filters on the day tab links
+    string? categoryId = Context.Request.Query["categoryId"];
+    string? facilityId = Context.Request.Query["facilityId"];
 }
 
 <p>
@@ -10,6 +20,9 @@
 </p>
 
 <form method="get" class="filter">
+    <select name="categoryId" asp-items="ViewBag.CategoryList">
+        <option value="">-- All Categories --</option>
+    </select>
     <select name="facilityId" asp-items="ViewBag.FacilityList">
         <option value="">-- All Facilities --</option>
     </select>
@@ -17,32 +30,64 @@
     <button>Filter</button>
 </form>
 
-<p>@Model.Count() record(s)</p>
-
-<table class="table">
-    <tr>
-        <th>Id</th>
-        <th>Facility</th>
-        <th>Date</th>
-        <th>Start-End</th>
-        <th>Peak</th>
-        <th>Total Bookings</th>
-        <th></th>
-    </tr>
-
-    @foreach (var s in Model)
+<p class="days">
+    @for (int i = 0; i < 7; i++)
     {
-        <tr>
-            <td>@s.Id</td>
-            <td>@s.Facility.Name</td>
-            <td>@s.Date.ToString("dd MMM yyyy (ddd)")</td>
-            <td>@s.StartTime.ToString("HH:mm") - @s.EndTime.ToString("HH:mm")</td>
-            <td>@(s.IsPeak ? "Yes" : "No")</td>
-            <td>@s.BookingSlots.Count</td>
-            <td>
-                <button data-get="/TimeSlot/Update/@s.Id">Update</button>
-                <button data-post="/TimeSlot/Delete/@s.Id" data-confirm="Delete this time slot?">Delete</button>
-            </td>
-        </tr>
+        var day = DateTime.Today.AddDays(i);
+        string value = day.ToString("yyyy-MM-dd");
+
+        <a href="/TimeSlot/Index?date=@value&categoryId=@categoryId&facilityId=@facilityId"
+           class="day @(value == ViewBag.Date ? "selected" : "")">@day.ToString("ddd")<small>@day.ToString("d MMM")</small></a>
     }
-</table>
+</p>
+
+<p>@Model.Count() slot(s) on @date.ToString("ddd d MMM yyyy")</p>
+
+@if (!Model.Any())
+{
+    <p>No time slots for this date. <a href="/TimeSlot/Batch">Generate</a></p>
+}
+
+@foreach (var g in Model.GroupBy(s => s.Facility))
+{
+    var categoryName = categories.FirstOrDefault(c => c.Value == g.Key.CategoryId.ToString())?.Text;
+
+    <h3 class="slot-group">
+        @g.Key.Name
+        <span class="badge">@categoryName</span>
+        <small>@g.Count() slot(s)</small>
+    </h3>
+
+    <table class="table">
+        <tr>
+            <th>Time</th>
+            <th>Peak</th>
+            <th>Status</th>
+            <th></th>
+        </tr>
+
+        @foreach (var s in g)
+        {
+            bool past = s.Date < today || (s.Date == today && s.StartTime <= now);
+
+            <tr>
+                <td>@s.StartTime.ToString("HH:mm") - @s.EndTime.ToString("HH:mm")</td>
+                <td>
+                    @if (s.IsPeak)
+                    {
+                        <span class="badge">Peak</span>
+                    }
+                    else
+                    {
+                        @:-
+                    }
+                </td>
+                <td>@(past ? "Past" : $"{active[s.Id]} of {g.Key.Capacity} booked")</td>
+                <td>
+                    <button data-get="/TimeSlot/Update/@s.Id">Update</button>
+                    <button data-post="/TimeSlot/Delete/@s.Id" data-confirm="Delete this time slot?">Delete</button>
+                </td>
+            </tr>
+        }
+    </table>
+}

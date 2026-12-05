@@ -9,20 +9,40 @@ namespace Demo.Controllers;
 public class TimeSlotController(DB db) : Controller
 {
     // GET: TimeSlot/Index
-    public IActionResult Index(int? facilityId, DateOnly? date)
+    public IActionResult Index(int? categoryId, int? facilityId, DateOnly? date)
     {
         date ??= DateTime.Today.ToDateOnly();
 
+        ViewBag.CategoryList = new SelectList(db.Categories.OrderBy(c => c.Name), "Id", "Name", categoryId);
         ViewBag.FacilityList = new SelectList(db.Facilities.OrderBy(f => f.Name), "Id", "Name", facilityId);
         ViewBag.Date = date.Value.ToString("yyyy-MM-dd");
 
-        var m = db.TimeSlots
-                  .Include(s => s.Facility)
-                  .Include(s => s.BookingSlots)
-                  .Where(s => s.Date == date)
-                  .Where(s => facilityId == null || s.FacilityId == facilityId)
-                  .OrderBy(s => s.Date)
-                  .ThenBy(s => s.StartTime);
+        var slots = db.TimeSlots
+                      .Include(s => s.Facility)
+                      .Include(s => s.BookingSlots)
+                      .ThenInclude(bs => bs.Booking)
+                      .Where(s => s.Date == date);
+
+        // One facility, else one category's facilities, else all
+        if (facilityId != null)
+        {
+            slots = slots.Where(s => s.FacilityId == facilityId);
+        }
+        else if (categoryId != null)
+        {
+            slots = slots.Where(s => s.Facility.CategoryId == categoryId);
+        }
+
+        var m = slots.OrderBy(s => s.Facility.Name)
+                     .ThenBy(s => s.StartTime)
+                     .ToList();
+
+        // Slot Id -> number of active bookings (Confirmed, or Pending still on hold)
+        var now = DateTime.Now;
+        ViewBag.Active = m.ToDictionary(
+            s => s.Id,
+            s => s.BookingSlots.Count(bs => bs.Booking.Status == "Confirmed" ||
+                                            (bs.Booking.Status == "Pending" && bs.Booking.HoldExpiresAt > now)));
 
         return View(m);
     }

@@ -674,3 +674,8 @@ form[action$="/Delete"] button:hover {
     header, main, footer { padding-left: 16px; padding-right: 16px; }
     main { min-width: 0; overflow-x: auto; }
 }
+
+/* Time Slot Index: one heading per facility */
+.slot-group { display: flex; align-items: center; gap: 8px; margin-top: 20px; }
+.slot-group .badge { padding: 2px 8px; font-size: 0.8em; }
+.slot-group small { color: var(--muted); font-weight: normal; }
