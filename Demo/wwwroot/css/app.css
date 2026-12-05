@@ -362,6 +362,36 @@ label > * {
     box-sizing: border-box;
 }
 
+.password-input {
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.password-input > input {
+    min-width: 0;
+    flex: 1;
+    box-sizing: border-box;
+    border-radius: 8px 0 0 8px;
+}
+
+.password-toggle {
+    border-radius: 0 8px 8px 0;
+    padding: 6px 10px;
+    display: grid;
+    place-items: center;
+}
+
+.password-toggle svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 .form > label:not(:has(*)) {
     background: var(--soft);
     color: var(--ink);

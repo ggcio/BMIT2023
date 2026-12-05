@@ -29,6 +29,8 @@ public class RegisterVM
     public string Email { get; set; }
 
     [StringLength(100, MinimumLength = 5)]
+    [RegularExpression(@"^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[^A-Za-z0-9]).+$",
+        ErrorMessage = "Password must contain at least one uppercase letter, one lowercase letter, one number, and one symbol.")]
     [DataType(DataType.Password)]
     public string Password { get; set; }
 
