@@ -182,6 +182,20 @@ public class BatchSlotVM
     [DisplayName("End Date")]
     public DateOnly EndDate { get; set; }
 
+    [Required(ErrorMessage = "{0} is required.")]
+    [DataType(DataType.Time)]
+    [DisplayName("Start Time")]
+    public TimeOnly StartTime { get; set; } = new TimeOnly(8, 0);
+
+    [Required(ErrorMessage = "{0} is required.")]
+    [DataType(DataType.Time)]
+    [DisplayName("End Time")]
+    public TimeOnly EndTime { get; set; } = new TimeOnly(20, 0);
+
+    public int? CategoryId { get; set; }
+
+    public int? FacilityId { get; set; }
+
     [DataType(DataType.Time)]
     [DisplayName("Peak From")]
     public TimeOnly? PeakFrom { get; set; }
