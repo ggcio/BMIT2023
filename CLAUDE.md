@@ -58,7 +58,8 @@ These rules override your defaults. Follow the prompt exactly and keep the code 
 - Each facility has a capacity (courts 1, gym higher). A slot is full when its active bookings reach the capacity.
 - Active booking everywhere (availability, capacity, in-use checks): status `Confirmed`, or `Pending` with `HoldExpiresAt` later than now. `Cancelled` never counts.
 - Slots in the past cannot be created. A slot that has any booking cannot be edited or deleted.
-- Price: the facility's hourly rate, plus its peak surcharge when the slot is peak. The booking stores the price that applied when it was made. Students pay 0.
+- Price: the facility's hourly rate, plus its peak surcharge when the slot is peak. Each `BookingSlot` stores the price of its slot when it was booked, and `Booking.Price` is the total. Students pay 0.
+- A booking holds 1 to 3 slots at the same facility on the same day, back to back (each slot starts when the previous one ends). Every slot must still be bookable. The member must agree to the terms and conditions before booking.
 - Users can book up to 7 days ahead.
 - Public bookings stay pending until Stripe payment (test mode) succeeds. A pending booking holds its capacity for 15 minutes. Check this when loading availability. Do not add a background job.
 - Cancellation: public users up to 24 hours before the slot. The booking is marked refund due, and an admin refunds outside the system and marks it refunded. Students can cancel any time.
@@ -66,7 +67,7 @@ These rules override your defaults. Follow the prompt exactly and keep the code 
 
 ## Entities
 
-`User`, `Category`, `Facility`, `FacilityPhoto`, `TimeSlot`, `Booking`, `Payment`. Do not add entities or fields unless the prompt says so.
+`User`, `Category`, `Facility`, `FacilityPhoto`, `TimeSlot`, `Booking`, `BookingSlot`, `Payment`. `BookingSlot` links a booking to each time slot it holds and stores that slot's price. `Booking` has no `TimeSlotId`. Do not add entities or fields unless the prompt says so.
 
 ## Modules and owners
 
@@ -75,7 +76,7 @@ Replace "Member 1-3" with real names. "Member" in a module name means student an
 | Owner | Core modules | Additional features |
 |---|---|---|
 | Member 1 | Security; Admin and Member Maintenance; Booking History (Member) | Login blocking after 3 failed attempts; email verification; password reset; captcha |
-| Member 2 | Booking and Payment; Booking Maintenance (Admin) | Stripe payment (test mode); e-receipt email; QR code e-ticket with admin check-in page; booking and revenue charts |
+| Member 2 | Booking and Payment; Booking Maintenance (Admin) | Stripe payment (test mode); e-receipt email; QR code e-ticket with admin check-in page; admin Reports page (`/Report`, with filters, charts and CSV export) |
 | Member 3 | Facility Management and Catalog; Time Slot and Pricing | Interactive slot selection on facility detail page; batch time slot generation; AJAX search, sort and paging on facilities; multiple facility photos with crop and resize |
 
 - Work only in your own module. Other members' code is read-only unless the prompt says otherwise.
