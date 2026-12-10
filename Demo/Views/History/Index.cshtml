@@ -15,10 +15,7 @@
 
 @if (!Model.Any())
 {
-    <p>
-        You have no bookings yet.
-        <a href="/Catalog">Browse facilities</a>
-    </p>
+    <p>You have no bookings yet.</p>
 }
 else
 {
@@ -64,3 +61,8 @@ else
         }
     </table>
 }
+
+@* Shown with or without bookings *@
+<p>
+    <a href="/Catalog" class="btn secondary">Back to facilities</a>
+</p>
