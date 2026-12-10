@@ -152,27 +152,45 @@ public class ReportController(DB db, Helper hp) : Controller
         return File(bytes, "text/csv", $"bookings_{from:yyyyMMdd}_{to:yyyyMMdd}.csv");
     }
 
-    // GET: Report/Index?Mode=&From=&To=&FromMonth=&FromYear=&ToMonth=&ToYear=&FacilityId=&CategoryId=
-    public IActionResult Index(ReportFilterVM vm)
+    // Dropdowns for the filter form
+    private void SetLists()
     {
         var today = DateTime.Today.ToDateOnly();
 
-        // Dropdowns ----------------------------------------------------------
         ViewBag.FacilityList = new SelectList(db.Facilities.OrderBy(f => f.Name), "Id", "Name");
         ViewBag.CategoryList = new SelectList(db.Categories.OrderBy(c => c.Name), "Id", "Name");
         ViewBag.MonthList    = hp.GetMonthList();
         ViewBag.YearList     = hp.GetYearList(today.Year - 2, today.Year, true);
         ViewBag.Today        = today;
-        ViewBag.HasData      = false;
+    }
 
-        // (1) Work out the date range (invalid filter: show the form with errors and no data)
+    // GET: Report/Index?Mode=&From=&To=&FromMonth=&FromYear=&ToMonth=&ToYear=&FacilityId=&CategoryId=&GroupBy=&Report=
+    // Filter form only, prefilled from the query string
+    public IActionResult Index(ReportFilterVM vm)
+    {
+        SetLists();
+
+        // Fills in the defaults; any error in the query is shown on the form
+        TryGetRange(vm, out _, out _);
+
+        return View(vm);
+    }
+
+    // GET: Report/Result (same query fields as Index)
+    public IActionResult Result(ReportFilterVM vm)
+    {
+        SetLists();
+
+        // (1) Work out the date range (invalid filter: back to the form with the errors)
         if (!TryGetRange(vm, out var from, out var to))
         {
-            return View(vm);
+            return View("Index", vm);
         }
 
-        ViewBag.HasData = true;
-        ViewBag.RangeText = $"{from:dd MMM yyyy} to {to:dd MMM yyyy}";
+        // Filter summary
+        ViewBag.RangeText    = $"{from:dd MMM yyyy} to {to:dd MMM yyyy}";
+        ViewBag.FacilityName = vm.FacilityId == null ? "All" : db.Facilities.Find(vm.FacilityId)!.Name;
+        ViewBag.CategoryName = vm.CategoryId == null ? "All" : db.Categories.Find(vm.CategoryId)!.Name;
 
         // Charts shown on each report tab
         ViewBag.Charts = vm.Report switch
