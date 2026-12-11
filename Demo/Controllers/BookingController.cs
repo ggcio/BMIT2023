@@ -34,6 +34,10 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
         {
             return "Booking is only allowed up to 7 days ahead.";
         }
+        else if (slot.IsBlocked)
+        {
+            return "Time slot is not available.";
+        }
         else if (ActiveCount(slot.Id) >= slot.Facility.Capacity)
         {
             return "Time slot is full.";

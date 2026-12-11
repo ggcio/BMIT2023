@@ -17,6 +17,7 @@
 <p>
     <a href="/TimeSlot/Insert" class="btn">Insert</a>
     <a href="/TimeSlot/Batch" class="btn">Generate</a>
+    <a href="/TimeSlot/Block" class="btn">Block</a>
 </p>
 
 <form method="get" class="filter">
@@ -82,9 +83,22 @@
                         @:-
                     }
                 </td>
-                <td>@(past ? "Past" : $"{active[s.Id]} of {g.Key.Capacity} booked")</td>
+                <td>@(past ? "Past" : s.IsBlocked ? "Blocked" : $"{active[s.Id]} of {g.Key.Capacity} booked")</td>
                 <td>
-                    <button data-get="/TimeSlot/Update/@s.Id">Update</button>
+                    @* A blocked slot must be unblocked before Update. Only slots 7+ days ahead can be blocked. *@
+                    @if (s.IsBlocked)
+                    {
+                        <button data-post="/TimeSlot/UnblockSlot/@s.Id" data-confirm="Unblock this time slot?">Unblock</button>
+                    }
+                    else
+                    {
+                        <button data-get="/TimeSlot/Update/@s.Id">Update</button>
+
+                        if (s.Date >= today.AddDays(7))
+                        {
+                            <button data-post="/TimeSlot/BlockSlot/@s.Id" data-confirm="Block this time slot?">Block</button>
+                        }
+                    }
                     <button data-post="/TimeSlot/Delete/@s.Id" data-confirm="Delete this time slot?">Delete</button>
                 </td>
             </tr>

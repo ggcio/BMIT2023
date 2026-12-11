@@ -87,9 +87,38 @@ public class FacilityController(DB db, Helper hp) : Controller
             ModelState.AddModelError("CategoryId", "Invalid Category.");
         }
 
+        // Peak range: same rules as TimeSlot/Batch, checked only when generating slots
+        if (vm.GenerateSlots && ModelState.IsValid("PeakFrom") && ModelState.IsValid("PeakTo"))
+        {
+            if (vm.PeakFrom.HasValue != vm.PeakTo.HasValue)
+            {
+                ModelState.AddModelError("", "Enter both Peak From and Peak To, or leave both empty.");
+            }
+            else if (vm.PeakFrom.HasValue && vm.PeakTo.HasValue)
+            {
+                var from = vm.PeakFrom.Value;
+                var to = vm.PeakTo.Value;
+
+                if (from.Minute != 0 || from.Second != 0 || from.Hour < 8 || from.Hour > 19)
+                {
+                    ModelState.AddModelError("PeakFrom", "Peak From must be on the hour from 08:00 to 19:00.");
+                }
+
+                if (to.Minute != 0 || to.Second != 0 || to.Hour < 9 || to.Hour > 20)
+                {
+                    ModelState.AddModelError("PeakTo", "Peak To must be on the hour from 09:00 to 20:00.");
+                }
+
+                if (ModelState.IsValid("PeakFrom") && ModelState.IsValid("PeakTo") && to <= from)
+                {
+                    ModelState.AddModelError("PeakTo", "Peak To must be after Peak From.");
+                }
+            }
+        }
+
         if (ModelState.IsValid)
         {
-            db.Facilities.Add(new()
+            var f = new Facility
             {
                 Name = vm.Name.Trim(),
                 Location = vm.Location.Trim(),
@@ -97,10 +126,47 @@ public class FacilityController(DB db, Helper hp) : Controller
                 HourlyRate = vm.HourlyRate,
                 PeakSurcharge = vm.PeakSurcharge,
                 CategoryId = vm.CategoryId,
-            });
+            };
+
+            // Default slots: today to today + 29, 08:00 to 19:00, skipping hours already started today.
+            // A new facility has no slots yet, so there are no duplicates to check.
+            if (vm.GenerateSlots)
+            {
+                var today = DateTime.Today.ToDateOnly();
+                var now = DateTime.Now.ToTimeOnly();
+
+                for (int d = 0; d < 30; d++)
+                {
+                    var date = today.AddDays(d);
+
+                    for (int hour = 8; hour <= 19; hour++)
+                    {
+                        var start = new TimeOnly(hour, 0);
+
+                        if (date == today && start <= now)
+                        {
+                            continue;
+                        }
+
+                        f.TimeSlots.Add(new()
+                        {
+                            Date = date,
+                            StartTime = start,
+                            EndTime = start.AddHours(1),
+                            IsPeak = vm.PeakFrom.HasValue && vm.PeakTo.HasValue &&
+                                     vm.PeakFrom.Value <= start && start < vm.PeakTo.Value,
+                        });
+                    }
+                }
+            }
+
+            // Saves the facility and its slots together
+            db.Facilities.Add(f);
             db.SaveChanges();
 
-            TempData["Info"] = "Facility inserted.";
+            TempData["Info"] = vm.GenerateSlots
+                ? $"Facility inserted. {f.TimeSlots.Count} time slots generated."
+                : "Facility inserted.";
             return RedirectToAction("Index");
         }
 
