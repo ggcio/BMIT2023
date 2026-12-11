@@ -1,5 +1,6 @@
 @using X.PagedList
 @using X.PagedList.Mvc.Core
+@using Demo.Controllers
 @model IPagedList<Booking>
 
 @{
@@ -17,43 +18,55 @@
     Page @Model.PageNumber of @Model.PageCount
 </p>
 
-<table class="table">
-    <tr>
-        <th>Id</th>
-        <th>Member</th>
-        <th>Facility</th>
-        <th>Date</th>
-        <th>Time</th>
-        <th>Price (RM)</th>
-        <th>Status</th>
-        <th>Refund Status</th>
-        <th>Checked In</th>
-        <th></th>
-    </tr>
-
-    @foreach (var b in Model)
-    {
-        // A pending booking whose 15-minute hold has passed
-        var status = b.Status == "Pending" && b.HoldExpiresAt <= DateTime.Now
-                     ? "Pending (expired)"
-                     : b.Status;
-
+@if (!Model.Any())
+{
+    <p>No bookings found.</p>
+}
+else
+{
+    <table class="table booking-table">
         <tr>
-            <td>@b.Id</td>
-            <td>@b.User.Name</td>
-            <td>@First(b).Facility.Name</td>
-            <td>@First(b).Date.ToString("dd MMM yyyy")</td>
-            <td>@Range(b)</td>
-            <td>@b.Price.ToString("0.00")</td>
-            <td>@status</td>
-            <td>@(b.RefundStatus == "RefundDue" ? "Refund due" : b.RefundStatus)</td>
-            <td>@(b.CheckedInAt?.ToString("dd MMM yyyy HH:mm") ?? "-")</td>
-            <td>
-                <button data-get="/AdminBooking/Detail/@b.Id">Detail</button>
-            </td>
+            <th>Id</th>
+            <th>Member</th>
+            <th>Facility</th>
+            <th>Date and Time</th>
+            <th>Price</th>
+            <th>Status</th>
+            <th></th>
         </tr>
-    }
-</table>
+
+        @foreach (var b in Model)
+        {
+            var (label, colour) = HistoryController.StatusOf(b);
+
+            <tr>
+                <td data-label="Id">@b.Id</td>
+                <td data-label="Member" class="booking-cell"><b>@b.User.Name</b><small>@b.User.Email</small></td>
+                <td data-label="Facility">@First(b).Facility.Name</td>
+                <td data-label="Date and Time" class="booking-cell"><b>@First(b).Date.ToString("dd MMM yyyy")</b><small>@Range(b)</small></td>
+                <td data-label="Price">RM @b.Price.ToString("F2")</td>
+                <td data-label="Status" class="booking-cell">
+                    <span class="history-badge @colour">@label</span>
+                    @if (b.RefundStatus == "RefundDue")
+                    {
+                        <span class="history-badge awaiting">Refund due</span>
+                    }
+                    else if (b.RefundStatus == "Refunded")
+                    {
+                        <span class="history-badge expired">Refunded</span>
+                    }
+                    @if (b.CheckedInAt != null)
+                    {
+                        <small>@b.CheckedInAt.Value.ToString("dd MMM yyyy HH:mm")</small>
+                    }
+                </td>
+                <td>
+                    <button class="btn secondary" data-get="/AdminBooking/Detail/@b.Id">Detail</button>
+                </td>
+            </tr>
+        }
+    </table>
+}
 
 @{
     var options = PagedListRenderOptions.ClassicPlusFirstAndLast;

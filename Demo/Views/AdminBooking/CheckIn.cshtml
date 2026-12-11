@@ -13,69 +13,66 @@
     }
 }
 
-<form method="post" class="form">
-    <div asp-validation-summary="ModelOnly"></div>
+<div class="booking-grid">
+    <section class="booking-box">
+        <h2>Check in a booking</h2>
 
-    <label asp-for="BookingId"></label>
-    <input asp-for="BookingId" min="1" step="1"
-           data-msg-min="Invalid booking ID." data-msg-step="Invalid booking ID." autofocus>
-    <span asp-validation-for="BookingId"></span>
+        <form method="post" class="checkin-form">
+            <div asp-validation-summary="ModelOnly"></div>
 
-    <section>
-        <button>Check In</button>
-        <button type="reset">Reset</button>
+            <label asp-for="BookingId"></label>
+            <input asp-for="BookingId" min="1" step="1" placeholder="e.g. 12"
+                   data-msg-min="Invalid booking ID." data-msg-step="Invalid booking ID." autofocus>
+            <span asp-validation-for="BookingId"></span>
+
+            <div class="actions">
+                <button>Check In</button>
+                <button type="reset" class="btn secondary">Reset</button>
+            </div>
+        </form>
     </section>
-</form>
 
-@if (ViewBag.Result != null)
-{
-    <p><b>@ViewBag.Result</b></p>
-}
+    <section class="booking-box">
+        <h2>Result</h2>
 
-@if (b != null)
-{
-    <table class="table detail">
-        <tr>
-            <th>Booking ID</th>
-            <td>@b.Id</td>
-        </tr>
-        <tr>
-            <th>Member</th>
-            <td>@b.User.Name</td>
-        </tr>
-        <tr>
-            <th>Facility</th>
-            <td>@First(b).Facility.Name</td>
-        </tr>
-        <tr>
-            <th>Date</th>
-            <td>@First(b).Date.ToString("dd MMM yyyy (ddd)")</td>
-        </tr>
-        <tr>
-            <th>Time</th>
-            <td>@Range(b)</td>
-        </tr>
-    </table>
-}
+        @if (ViewBag.Result == null)
+        {
+            <span>Enter a booking ID to see the result here.</span>
+        }
+        else
+        {
+            string result = ViewBag.Result;
+            <b class="checkin-result @(result.StartsWith("Valid") ? "valid" : "")">@result</b>
+        }
+
+        @if (b != null)
+        {
+            <div class="history-row"><span>Booking ID</span><b>@b.Id</b></div>
+            <div class="history-row"><span>Member</span><b>@b.User.Name</b></div>
+            <div class="history-row"><span>Facility</span><b>@First(b).Facility.Name</b></div>
+            <div class="history-row"><span>Date</span><b>@First(b).Date.ToString("dd MMM yyyy (ddd)")</b></div>
+            <div class="history-row"><span>Time</span><b>@Range(b)</b></div>
+        }
+    </section>
+</div>
 
 @{
     List<Booking> ready = ViewBag.Ready;
     List<Booking> checkedIn = ViewBag.CheckedIn;
 }
 
-<h2>Ready for check-in</h2>
+<h2>Ready for check-in <span class="history-count">@ready.Count</span></h2>
 
 @if (ready.Count == 0)
 {
-    <p>No bookings to check in today.</p>
+    <div class="booking-box checkin-empty">No bookings to check in today.</div>
 }
 else
 {
-    <table class="table">
+    <table class="table booking-table">
         <tr>
             <th>Id</th>
             <th>Member</th>
-            <th>Member Type</th>
             <th>Facility</th>
             <th>Time</th>
             <th></th>
@@ -84,11 +81,10 @@ else
         @foreach (var r in ready)
         {
             <tr>
-                <td>@r.Id</td>
-                <td>@r.User.Name</td>
-                <td>@(r.User.Role == UserRole.student ? "Student" : "Public")</td>
-                <td>@First(r).Facility.Name</td>
-                <td>@Range(r)</td>
+                <td data-label="Id">@r.Id</td>
+                <td data-label="Member" class="booking-cell"><b>@r.User.Name</b><small>@(r.User.Role == UserRole.student ? "Student" : "Public")</small></td>
+                <td data-label="Facility">@First(r).Facility.Name</td>
+                <td data-label="Time">@Range(r)</td>
                 <td>
                     <button data-post="/AdminBooking/CheckInById/@r.Id">Check In</button>
                 </td>
@@ -97,15 +93,15 @@ else
     </table>
 }
 
-<h2>Checked in today</h2>
+<h2>Checked in today <span class="history-count">@checkedIn.Count</span></h2>
 
 @if (checkedIn.Count == 0)
 {
-    <p>No one has checked in yet today.</p>
+    <div class="booking-box checkin-empty">No one has checked in yet today.</div>
 }
 else
 {
-    <table class="table">
+    <table class="table booking-table">
         <tr>
             <th>Id</th>
             <th>Member</th>
@@ -117,11 +113,11 @@ else
         @foreach (var c in checkedIn)
         {
             <tr>
-                <td>@c.Id</td>
-                <td>@c.User.Name</td>
-                <td>@First(c).Facility.Name</td>
-                <td>@Range(c)</td>
-                <td>@c.CheckedInAt?.ToString("HH:mm")</td>
+                <td data-label="Id">@c.Id</td>
+                <td data-label="Member" class="booking-cell"><b>@c.User.Name</b><small>@(c.User.Role == UserRole.student ? "Student" : "Public")</small></td>
+                <td data-label="Facility">@First(c).Facility.Name</td>
+                <td data-label="Time">@Range(c)</td>
+                <td data-label="Checked In At"><span class="history-badge checked">@c.CheckedInAt?.ToString("HH:mm")</span></td>
             </tr>
         }
     </table>

@@ -5,7 +5,9 @@
 <form data-ajax="true"
       data-ajax-update="#target"
       data-ajax-loading="#loader"
-      id="f">
+      id="f"
+      class="filter">
+    <label for="status">Status</label>
     @Html.DropDownList("status",
                        new SelectList(new[] { "All", "Pending", "Confirmed", "Cancelled" }, ViewBag.Status))
     <img src="/images/loader.gif" id="loader" style="display: none">

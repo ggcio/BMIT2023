@@ -415,15 +415,21 @@ label > * {
     margin-left: 8px;
 }
 
-/* Delete buttons (data-post URL contains "/Delete", or a form posting to .../Delete): red outline, filled on hover */
+/* Delete and cancel booking buttons (data-post URL contains "/Delete", or a form posting to .../Delete): red outline, filled on hover */
 button[data-post*="/Delete"],
+button[data-post*="/Cancel/"],
 form[action$="/Delete"] button {
     background: var(--surface);
     color: var(--danger);
     border-color: var(--danger);
 }
 
+button[data-post*="/Cancel/"] {
+    background: #fdecea;
+}
+
 button[data-post*="/Delete"]:hover,
+button[data-post*="/Cancel/"]:hover,
 form[action$="/Delete"] button:hover {
     background: var(--danger);
     color: var(--surface);
@@ -961,6 +967,94 @@ button.history-close {
 
 button.history-close:hover {
     background: var(--soft);
+}
+
+/* Admin Bookings ----------------------------------------------------------- */
+.booking-cell small {
+    display: block;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.booking-grid {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 16px;
+    align-items: start;
+    margin-bottom: 16px;
+}
+
+.booking-side,
+.booking-box {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.booking-box {
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+.booking-box h2 {
+    margin: 0;
+}
+
+.checkin-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.checkin-form label {
+    font-weight: bold;
+}
+
+.checkin-form input {
+    padding: 10px 12px;
+    font-size: 20px;
+}
+
+/* Check-in result: green when valid, red when refused */
+.checkin-result {
+    padding: 12px;
+    border: 1px solid var(--danger);
+    border-radius: 8px;
+    background: #fdecea;
+    color: var(--danger);
+}
+
+.checkin-result.valid {
+    background: #b5dcbe;
+    border-color: #4f9467;
+    color: #14502a;
+}
+
+.checkin-empty {
+    color: var(--muted);
+    text-align: center;
+}
+
+.actions .btn + .btn {
+    margin-left: 0;
+}
+
+@media (max-width: 800px) {
+    .booking-grid { grid-template-columns: 1fr; }
+}
+
+/* Phones: each table row becomes a card, with its column names on the left */
+@media (max-width: 700px) {
+    .booking-table, .booking-table tbody, .booking-table tr { display: block; }
+    .booking-table tr:has(th) { display: none; }
+    .booking-table tr { margin-bottom: 12px; padding: 8px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+    .booking-table td { display: grid; grid-template-columns: 110px 1fr; padding: 4px 12px; border: none; background: none; }
+    .booking-table td::before { content: attr(data-label); grid-row: 1 / span 3; color: var(--muted); }
+    .booking-table td > * { grid-column: 2; justify-self: start; }
+    .pagination { flex-wrap: wrap; }
 }
 
 /* Receipt ------------------------------------------------------------------- */
