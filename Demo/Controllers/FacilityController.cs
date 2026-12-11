@@ -7,7 +7,7 @@ using X.PagedList.Extensions;
 
 namespace Demo.Controllers;
 
-[Authorize(Roles = "admin")]
+[Authorize(Roles = "admin,superAdmin")]
 public class FacilityController(DB db, Helper hp) : Controller
 {
     // GET: Facility/Index

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Demo.Controllers;
 
-[Authorize(Roles = "admin")]
+[Authorize(Roles = "admin,superAdmin")]
 public class AdminController(DB db, Helper hp, IConfiguration config) : Controller
 {
     // Same rule as Register: a student email domain gives role student, any other email gives public

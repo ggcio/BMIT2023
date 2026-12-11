@@ -21,12 +21,12 @@ DBCC CHECKIDENT ('FacilityPhotos', RESEED, 0);
 DBCC CHECKIDENT ('Facilities', RESEED, 0);
 DBCC CHECKIDENT ('Categories', RESEED, 0);
 
--- 3. Users (Role: 0 = student, 1 = public, 2 = admin)
+-- 3. Users (Role: 0 = student, 1 = public, 2 = admin, 3 = superAdmin)
 DECLARE @hash NVARCHAR(100) = 'AQAAAAIAAYagAAAAEGyBGBzs6LQiyNF3QVuXc6Cz0yVIGikGDI6GdsXMFG6eDzkN0617JG54Tz/Zp/V35g==';
 
 INSERT INTO Users (Email, Password, Name, Role, FailedAttempts, IsBlocked, EmailVerified, PhotoURL)
 VALUES
-('sa@gmail.com', @hash, 'Super Admin',    2, 0, 0, 1, 'admin.jpg'),
+('sa@gmail.com', @hash, 'Super Admin',    3, 0, 0, 1, 'admin.jpg'),
 ('a1@gmail.com', @hash, 'Jennie Kim',     2, 0, 0, 1, 'admin.jpg'),
 ('a2@gmail.com', @hash, 'Kim Ji-Soo',     2, 0, 0, 1, 'admin.jpg'),
 ('m1@gmail.com', @hash, 'Lalisa Manoban', 1, 0, 0, 1, 'm1.jpg'),

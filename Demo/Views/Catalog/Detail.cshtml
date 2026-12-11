@@ -56,7 +56,7 @@
 
 @section foot {
     @* Admins do not book, so their slot buttons do nothing *@
-    @if (!User.IsInRole("admin"))
+    @if (!User.IsInRole("admin") && !User.IsInRole("superAdmin"))
     {
         <script>
             // Members tick up to 3 back-to-back slots. The selection is read from the page, so

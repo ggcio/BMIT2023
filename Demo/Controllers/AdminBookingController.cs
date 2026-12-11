@@ -5,7 +5,7 @@ using X.PagedList.Extensions;
 
 namespace Demo.Controllers;
 
-[Authorize(Roles = "admin")]
+[Authorize(Roles = "admin,superAdmin")]
 public class AdminBookingController(DB db) : Controller
 {
     // GET: AdminBooking/Index?status=&page=
