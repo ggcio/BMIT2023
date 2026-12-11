@@ -115,6 +115,58 @@ public class AdminController(DB db, Helper hp, IConfiguration config) : Controll
         return View(users);
     }
 
+    // GET: Admin/Admins
+    [Authorize(Roles = "superAdmin")]
+    public IActionResult Admins()
+    {
+        var admins = db.Users
+            .Where(u => u.Role == UserRole.admin || u.Role == UserRole.superAdmin)
+            .OrderBy(u => u.Email)
+            .ToList();
+
+        return View(admins);
+    }
+
+    // GET: Admin/InsertAdmin
+    [Authorize(Roles = "superAdmin")]
+    public IActionResult InsertAdmin()
+    {
+        return View();
+    }
+
+    // POST: Admin/InsertAdmin
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "superAdmin")]
+    public IActionResult InsertAdmin(AdminUserInsertVM vm)
+    {
+        var email = vm.Email?.Trim() ?? "";
+
+        if (ModelState.IsValid("Email") && db.Users.Any(u => u.Email == email))
+        {
+            ModelState.AddModelError("Email", "Duplicated Email.");
+        }
+
+        if (ModelState.IsValid)
+        {
+            // Always role admin, so a second Super Admin cannot be created
+            db.Users.Add(new()
+            {
+                Email = email,
+                Password = hp.HashPassword(vm.Password),
+                Name = vm.Name,
+                Role = UserRole.admin,
+                EmailVerified = true,
+            });
+            db.SaveChanges();
+
+            TempData["Info"] = "Admin created.";
+            return RedirectToAction(nameof(Admins));
+        }
+
+        return View(vm);
+    }
+
     // POST: Admin/Unblock
     [HttpPost]
     [ValidateAntiForgeryToken]
