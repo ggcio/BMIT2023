@@ -65,7 +65,7 @@ These rules override your defaults. Follow the prompt exactly and keep the code 
 - A booking holds 1 to 3 slots at the same facility on the same day, back to back (each slot starts when the previous one ends). Every slot must still be bookable. The member must agree to the terms and conditions before booking.
 - Users can book up to 7 days ahead.
 - Public bookings stay pending until Stripe payment (test mode) succeeds. A pending booking holds its capacity for 15 minutes. Check this when loading availability. Do not add a background job.
-- Cancellation: public users up to 24 hours before the slot. The booking is marked refund due, and an admin refunds outside the system and marks it refunded. Students can cancel any time.
+- Cancellation: public users up to 24 hours before the slot. The booking is marked refund due, and an admin refunds it through Stripe, or refunds outside the system and marks it refunded. The member is emailed on every cancellation and refund. Students can cancel any time.
 - QR e-ticket: the QR code holds the booking ID. An admin check-in page reports valid, wrong date or already used, and marks the booking checked in.
 
 ## Entities
@@ -79,7 +79,7 @@ Replace "Member 1-3" with real names. "Member" in a module name means student an
 | Owner | Core modules | Additional features |
 |---|---|---|
 | Member 1 | Security; Admin and Member Maintenance; Booking History (Member) | Login blocking after 3 failed attempts; email verification; password reset; captcha |
-| Member 2 | Booking and Payment; Booking Maintenance (Admin) | Stripe payment (test mode); e-receipt email; QR code e-ticket with admin check-in page; admin Reports page (`/Report`, with filters, charts and CSV export) |
+| Member 2 | Booking and Payment; Booking Maintenance (Admin) | Stripe payment (test mode); Stripe refund; cancellation and refund emails; e-receipt email; QR code e-ticket with admin check-in page; admin Reports page (`/Report`, with filters, charts and CSV export) |
 | Member 3 | Facility Management and Catalog; Time Slot and Pricing | Interactive slot selection on facility detail page; batch time slot generation; AJAX search, sort and paging on facilities; multiple facility photos with crop and resize |
 
 - Work only in your own module. Other members' code is read-only unless the prompt says otherwise.

@@ -1,12 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Stripe.Checkout;
 using X.PagedList.Extensions;
 
 namespace Demo.Controllers;
 
 [Authorize(Roles = "admin,superAdmin")]
-public class AdminBookingController(DB db) : Controller
+public class AdminBookingController(DB db, Helper hp, IConfiguration cf) : Controller
 {
     // GET: AdminBooking/Index?status=&page=
     public IActionResult Index(string? status, int page = 1)
@@ -169,6 +170,10 @@ public class AdminBookingController(DB db) : Controller
     public IActionResult Cancel(int id)
     {
         var b = db.Bookings
+                  .Include(b => b.User)
+                  .Include(b => b.BookingSlots)
+                  .ThenInclude(bs => bs.TimeSlot)
+                  .ThenInclude(s => s.Facility)
                   .Include(b => b.Payment)
                   .FirstOrDefault(b => b.Id == id);
 
@@ -189,6 +194,11 @@ public class AdminBookingController(DB db) : Controller
             db.SaveChanges();
 
             TempData["Info"] = "Booking cancelled.";
+
+            if (!hp.SendCancelEmail(b, "an admin"))
+            {
+                TempData["Info"] += " The email could not be sent.";
+            }
         }
         else
         {
@@ -198,11 +208,88 @@ public class AdminBookingController(DB db) : Controller
         return RedirectToAction("Detail", new { id });
     }
 
+    // POST: AdminBooking/RefundStripe/{id}
+    [HttpPost]
+    public IActionResult RefundStripe(int id)
+    {
+        var b = db.Bookings
+                  .Include(b => b.User)
+                  .Include(b => b.BookingSlots)
+                  .ThenInclude(bs => bs.TimeSlot)
+                  .ThenInclude(s => s.Facility)
+                  .Include(b => b.Payment)
+                  .FirstOrDefault(b => b.Id == id);
+
+        if (b == null)
+        {
+            TempData["Info"] = "Booking not found.";
+        }
+        else if (b.RefundStatus != "RefundDue" || b.Payment?.Status != "Paid")
+        {
+            TempData["Info"] = "No refund is due for this booking.";
+        }
+        else
+        {
+            try
+            {
+                // Find the payment through its Checkout session, then refund all of it
+                var client = new Stripe.StripeClient(cf["Stripe:SecretKey"]);
+                var session = new SessionService(client).Get(b.Payment.StripeReference);
+
+                if (session.ClientReferenceId != b.Id.ToString())
+                {
+                    TempData["Info"] = "The Stripe payment does not belong to this booking.";
+                }
+                else
+                {
+                    new Stripe.RefundService(client).Create(new Stripe.RefundCreateOptions
+                    {
+                        PaymentIntent = session.PaymentIntentId,
+                    });
+
+                    b.RefundStatus = "Refunded";
+                    db.SaveChanges();
+
+                    TempData["Info"] = "Refund sent to Stripe.";
+                }
+            }
+            catch (Stripe.StripeException e) when (e.StripeError?.Code == "charge_already_refunded")
+            {
+                b.RefundStatus = "Refunded";
+                db.SaveChanges();
+
+                TempData["Info"] = "Stripe has already refunded this payment. Booking marked as refunded.";
+            }
+            catch (Stripe.StripeException e)
+            {
+                TempData["Info"] = System.Net.WebUtility.HtmlEncode(e.Message);
+            }
+            catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+            {
+                TempData["Info"] = "Could not reach Stripe. Please try again.";
+            }
+
+            // It was RefundDue above, so this request refunded it
+            if (b.RefundStatus == "Refunded" && !hp.SendRefundEmail(b, true))
+            {
+                TempData["Info"] += " The email could not be sent.";
+            }
+        }
+
+        return RedirectToAction("Detail", new { id });
+    }
+
     // POST: AdminBooking/Refunded/{id}
     [HttpPost]
     public IActionResult Refunded(int id)
     {
-        var b = db.Bookings.Find(id);
+        var b = db.Bookings
+                  .Include(b => b.User)
+                  .Include(b => b.BookingSlots)
+                  .ThenInclude(bs => bs.TimeSlot)
+                  .ThenInclude(s => s.Facility)
+                  .Include(b => b.Payment)
+                  .FirstOrDefault(b => b.Id == id);
 
         if (b == null)
         {
@@ -214,6 +301,11 @@ public class AdminBookingController(DB db) : Controller
             db.SaveChanges();
 
             TempData["Info"] = "Refund marked as paid.";
+
+            if (!hp.SendRefundEmail(b, false))
+            {
+                TempData["Info"] += " The email could not be sent.";
+            }
         }
         else
         {

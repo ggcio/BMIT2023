@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Demo.Controllers;
 
 [Authorize(Roles = "student,public")]
-public class HistoryController(DB db) : Controller
+public class HistoryController(DB db, Helper hp) : Controller
 {
     // GET: History/Index?tab=upcoming or past
     public IActionResult Index(string? tab)
@@ -115,6 +115,8 @@ public class HistoryController(DB db) : Controller
         var b = db.Bookings
                   .Include(b => b.BookingSlots)
                   .ThenInclude(bs => bs.TimeSlot)
+                  .ThenInclude(s => s.Facility)
+                  .Include(b => b.User)
                   .Include(b => b.Payment)
                   .FirstOrDefault(b => b.Id == id && b.MemberEmail == User.Identity!.Name);
 
@@ -144,6 +146,12 @@ public class HistoryController(DB db) : Controller
         db.SaveChanges();
 
         TempData["Info"] = "Booking cancelled.";
+
+        if (!hp.SendCancelEmail(b, "you"))
+        {
+            TempData["Info"] += " The email could not be sent.";
+        }
+
         return Redirect("/History?tab=past");
     }
 }

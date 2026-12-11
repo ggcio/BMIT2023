@@ -111,7 +111,7 @@ public class ReportController(DB db, Helper hp) : Controller
                          .ToList();
 
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine("Booking ID,Member,Email,Member Type,Facility,Category,Date,Start,End,Slots,Peak Slots,Price,Status,Refund Status,Amount Paid,Paid At,Checked In At");
+        sb.AppendLine("Booking ID,Member,Email,Member Type,Facility,Category,Date,Start,End,Slots,Peak Slots,Price,Status,Refund Status,Amount Paid,Net Revenue,Paid At,Checked In At");
 
         foreach (var b in bookings)
         {
@@ -138,6 +138,8 @@ public class ReportController(DB db, Helper hp) : Controller
                 b.Status,
                 b.RefundStatus,
                 paid ? b.Payment!.Amount.ToString("0.00") : "",
+                // Net revenue: paid and not refunded, like the report page
+                paid && b.RefundStatus == "None" ? b.Payment!.Amount.ToString("0.00") : "0.00",
                 b.Payment?.PaidAt?.ToString("yyyy-MM-dd HH:mm") ?? "",
                 b.CheckedInAt?.ToString("yyyy-MM-dd HH:mm") ?? "",
             ];
