@@ -1,143 +1,103 @@
+@using Demo.Controllers
 @model Booking
 
 @{
     ViewBag.Title = "Booking | Detail";
 
-    var status = Model.Status == "Pending" && Model.HoldExpiresAt <= DateTime.Now
-                 ? "Pending (expired)"
-                 : Model.Status;
+    var (label, colour) = HistoryController.StatusOf(Model);
 
-    // The booking's slots in time order: the first slot, and the time range "08:00–11:00 (3 slots)"
-    TimeSlot First(Booking x) => x.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).First().TimeSlot;
-    string Range(Booking x)
-    {
-        var s = x.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).ToList();
-        return $"{s[0].TimeSlot.StartTime:HH:mm}–{s[^1].TimeSlot.EndTime:HH:mm}" + (s.Count > 1 ? $" ({s.Count} slots)" : "");
-    }
+    // The booking's slots in time order (same facility, same day)
+    var slots = Model.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).ToList();
+    var first = slots[0].TimeSlot;
+    var last  = slots[^1].TimeSlot;
 }
 
-<table class="table detail">
-    <tr>
-        <th>Booking ID</th>
-        <td>@Model.Id</td>
-    </tr>
-    <tr>
-        <th>Status</th>
-        <td>@status</td>
-    </tr>
-    <tr>
-        <th>Price</th>
-        <td>@(Model.Price == 0 ? "Free (Student)" : $"RM {Model.Price:F2}")</td>
-    </tr>
-    <tr>
-        <th>Hold Expires At</th>
-        <td>@(Model.HoldExpiresAt?.ToString("dd MMM yyyy HH:mm") ?? "-")</td>
-    </tr>
-    <tr>
-        <th>Refund Status</th>
-        <td>@(Model.RefundStatus == "RefundDue" ? "Refund due" : Model.RefundStatus)</td>
-    </tr>
-    <tr>
-        <th>Checked In At</th>
-        <td>@(Model.CheckedInAt?.ToString("dd MMM yyyy HH:mm") ?? "-")</td>
-    </tr>
-</table>
-
-<h2>Member</h2>
-
-<table class="table detail">
-    <tr>
-        <th>Name</th>
-        <td>@Model.User.Name</td>
-    </tr>
-    <tr>
-        <th>Email</th>
-        <td>@Model.User.Email</td>
-    </tr>
-    <tr>
-        <th>Member Type</th>
-        <td>@(Model.User.Role == UserRole.student ? "Student" : "Public")</td>
-    </tr>
-</table>
-
-<h2>Time Slot</h2>
-
-<table class="table detail">
-    <tr>
-        <th>Facility</th>
-        <td>@First(Model).Facility.Name</td>
-    </tr>
-    <tr>
-        <th>Location</th>
-        <td>@First(Model).Facility.Location</td>
-    </tr>
-    <tr>
-        <th>Date</th>
-        <td>@First(Model).Date.ToString("dd MMM yyyy (ddd)")</td>
-    </tr>
-    <tr>
-        <th>Time</th>
-        <td>@Range(Model)</td>
-    </tr>
-    <tr>
-        <th>Peak</th>
-        <td>@(Model.BookingSlots.Any(bs => bs.TimeSlot.IsPeak) ? "Yes" : "No")</td>
-    </tr>
-</table>
-
-<table class="table">
-    <tr>
-        <th>Slot</th>
-        <th>Price</th>
-    </tr>
-    @foreach (var bs in Model.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime))
-    {
-        <tr>
-            <td>
-                @bs.TimeSlot.StartTime.ToString("HH:mm") - @bs.TimeSlot.EndTime.ToString("HH:mm")
-                @if (bs.TimeSlot.IsPeak)
+<div class="booking-grid">
+    <section class="booking-box">
+        <div class="history-row">
+            <h2>Booking ID: @Model.Id</h2>
+            <div>
+                <span class="history-badge @colour">@label</span>
+                @if (Model.RefundStatus == "RefundDue")
                 {
-                    <span class="badge">Peak</span>
+                    <span class="history-badge awaiting">Refund due</span>
                 }
-            </td>
-            <td>@(bs.Price == 0 ? "Free" : $"RM {bs.Price:F2}")</td>
-        </tr>
-    }
-    <tr>
-        <th>Total (@Model.BookingSlots.Count slot@(Model.BookingSlots.Count > 1 ? "s" : ""))</th>
-        <th>@(Model.Price == 0 ? "Free (Student)" : $"RM {Model.Price:F2}")</th>
-    </tr>
-</table>
+                else if (Model.RefundStatus == "Refunded")
+                {
+                    <span class="history-badge expired">Refunded</span>
+                }
+            </div>
+        </div>
 
-<h2>Payment</h2>
+        <div class="history-tiles">
+            <div><small>Date</small><b>@first.Date.ToString("dd MMM yyyy (ddd)")</b></div>
+            <div><small>Start</small><b>@first.StartTime.ToString("HH:mm")</b></div>
+            <div><small>End</small><b>@last.EndTime.ToString("HH:mm")</b></div>
+        </div>
 
-@if (Model.Payment == null)
-{
-    <p>No payment.</p>
-}
-else
-{
-    <table class="table detail">
-        <tr>
-            <th>Amount</th>
-            <td>RM @Model.Payment.Amount.ToString("F2")</td>
-        </tr>
-        <tr>
-            <th>Stripe Reference</th>
-            <td>@Model.Payment.StripeReference</td>
-        </tr>
-        <tr>
-            <th>Status</th>
-            <td>@Model.Payment.Status</td>
-        </tr>
-        <tr>
-            <th>Paid At</th>
-            <td>@(Model.Payment.PaidAt?.ToString("dd MMM yyyy HH:mm") ?? "-")</td>
-        </tr>
-    </table>
-}
+        <div class="history-row">
+            <b>@first.Facility.Name</b>
+            <span class="history-chip">@first.Facility.Location</span>
+        </div>
 
-<p>
+        <table class="table">
+            <tr>
+                <th>Time</th>
+                <th>Peak</th>
+                <th>Price</th>
+            </tr>
+            @foreach (var bs in slots)
+            {
+                <tr>
+                    <td>@bs.TimeSlot.StartTime.ToString("HH:mm") – @bs.TimeSlot.EndTime.ToString("HH:mm")</td>
+                    <td>@(bs.TimeSlot.IsPeak ? "Yes" : "-")</td>
+                    <td>@(bs.Price == 0 ? "Free" : $"RM {bs.Price:F2}")</td>
+                </tr>
+            }
+            <tr>
+                <th colspan="2">Total (@slots.Count slot@(slots.Count > 1 ? "s" : ""))</th>
+                <th>@(Model.Price == 0 ? "Free (Student)" : $"RM {Model.Price:F2}")</th>
+            </tr>
+        </table>
+
+        @if (Model.HoldExpiresAt != null)
+        {
+            <span>Hold expires at @Model.HoldExpiresAt.Value.ToString("dd MMM yyyy HH:mm")</span>
+        }
+        @if (Model.CheckedInAt != null)
+        {
+            <span>Checked in at @Model.CheckedInAt.Value.ToString("dd MMM yyyy HH:mm")</span>
+        }
+    </section>
+
+    <div class="booking-side">
+        <section class="booking-box">
+            <h2>Member</h2>
+            <div class="history-row"><span>Name</span><b>@Model.User.Name</b></div>
+            <div class="history-row"><span>Email</span><b>@Model.User.Email</b></div>
+            <div class="history-row"><span>Member type</span><b>@(Model.User.Role == UserRole.student ? "Student" : "Public")</b></div>
+        </section>
+
+        <section class="booking-box">
+            <h2>Payment</h2>
+            @if (Model.Payment == null)
+            {
+                <span>No payment.</span>
+            }
+            else
+            {
+                <div class="history-row"><span>Amount</span><b>RM @Model.Payment.Amount.ToString("F2")</b></div>
+                <div class="history-row"><span>Status</span><b>@Model.Payment.Status</b></div>
+                <div class="history-row"><span>Paid at</span><b>@(Model.Payment.PaidAt?.ToString("dd MMM yyyy HH:mm") ?? "-")</b></div>
+                <div class="booking-cell"><span>Stripe reference</span><small>@Model.Payment.StripeReference</small></div>
+            }
+        </section>
+    </div>
+</div>
+
+<div class="actions">
+    <a href="/AdminBooking" class="btn secondary">Back to list</a>
+    <a href="/AdminBooking/CheckIn" class="btn secondary">Check In</a>
     @if ((Model.Status == "Pending" || Model.Status == "Confirmed") && Model.CheckedInAt == null)
     {
         <button data-post="/AdminBooking/Cancel/@Model.Id" data-confirm="Cancel this booking?">Cancel Booking</button>
@@ -146,9 +106,4 @@ else
     {
         <button data-post="/AdminBooking/Refunded/@Model.Id" data-confirm="Mark this booking as refunded?">Mark Refunded</button>
     }
-</p>
-
-<p>
-    <a href="/AdminBooking" class="btn secondary">Back to list</a>
-    <a href="/AdminBooking/CheckIn" class="btn secondary">Check In</a>
-</p>
+</div>
