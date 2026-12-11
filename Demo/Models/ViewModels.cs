@@ -28,11 +28,10 @@ public class RegisterVM
     [Remote("CheckEmail", "Account", ErrorMessage = "Duplicated {0}.")]
     public string Email { get; set; }
 
-    [StringLength(100, MinimumLength = 5)]
+    [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,100}$", ErrorMessage = "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, a number and a symbol.")]
     [DataType(DataType.Password)]
     public string Password { get; set; }
 
-    [StringLength(100, MinimumLength = 5)]
     [Compare("Password")]
     [DataType(DataType.Password)]
     [DisplayName("Confirm Password")]
@@ -51,12 +50,11 @@ public class UpdatePasswordVM
     [DisplayName("Current Password")]
     public string Current { get; set; }
 
-    [StringLength(100, MinimumLength = 5)]
+    [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,100}$", ErrorMessage = "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, a number and a symbol.")]
     [DataType(DataType.Password)]
     [DisplayName("New Password")]
     public string New { get; set; }
 
-    [StringLength(100, MinimumLength = 5)]
     [Compare("New")]
     [DataType(DataType.Password)]
     [DisplayName("Confirm Password")]
@@ -86,12 +84,11 @@ public class ResetPasswordTokenVM
 {
     public string Token { get; set; }
 
-    [StringLength(100, MinimumLength = 5)]
+    [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,100}$", ErrorMessage = "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, a number and a symbol.")]
     [DataType(DataType.Password)]
     [DisplayName("New Password")]
     public string New { get; set; }
 
-    [StringLength(100, MinimumLength = 5)]
     [Compare("New")]
     [DataType(DataType.Password)]
     [DisplayName("Confirm Password")]
@@ -251,11 +248,10 @@ public class AdminUserInsertVM
     [StringLength(100)]
     public string Name { get; set; }
 
-    [StringLength(100, MinimumLength = 5)]
+    [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,100}$", ErrorMessage = "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, a number and a symbol.")]
     [DataType(DataType.Password)]
     public string Password { get; set; }
 
-    [StringLength(100, MinimumLength = 5)]
     [Compare("Password")]
     [DataType(DataType.Password)]
     [DisplayName("Confirm Password")]
