@@ -1,0 +1,43 @@
+@{
+    ViewBag.Title = "Admin Home";
+}
+
+<p>Welcome, <b>@ViewBag.Name</b>.</p>
+
+<div class="cards">
+    <a href="/AdminBooking" class="admin-tile">
+        <b>Manage Bookings</b>
+        <span>View and cancel bookings, and mark refunds.</span>
+    </a>
+    <a href="/AdminBooking/CheckIn" class="admin-tile">
+        <b>Check In</b>
+        <span>Check in today's bookings.</span>
+    </a>
+    <a href="/Report" class="admin-tile">
+        <b>Reports</b>
+        <span>View, print and export reports.</span>
+    </a>
+    <a href="/Facility" class="admin-tile">
+        <b>Facilities</b>
+        <span>Add and edit facilities and their photos.</span>
+    </a>
+    <a href="/Category" class="admin-tile">
+        <b>Categories</b>
+        <span>Add and edit facility categories.</span>
+    </a>
+    <a href="/TimeSlot" class="admin-tile">
+        <b>Time Slots</b>
+        <span>Add, edit and block time slots.</span>
+    </a>
+    <a href="/Admin/Users" class="admin-tile">
+        <b>Manage Users</b>
+        <span>Add, edit and block members.</span>
+    </a>
+    @if (User.IsInRole("superAdmin"))
+    {
+        <a href="/Admin/Admins" class="admin-tile">
+            <b>Manage Admins</b>
+            <span>Add, edit and block admin accounts.</span>
+        </a>
+    }
+</div>

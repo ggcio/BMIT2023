@@ -23,7 +23,7 @@
     }
 
     <header>
-        <h1><a href="/">Campus Sports Facility Reservation</a></h1>
+        <h1><a href="@(isAdmin ? "/Admin" : "/")">Campus Sports Facility Reservation</a></h1>
 
         <nav>
             <a href="/Catalog" class="@(c == "Catalog" ? "active" : "")">Facilities</a>
@@ -108,6 +108,10 @@
     <footer>
         Developed by <b>BAE SUZY</b> &middot;
         Copyrighted &copy; @DateTime.Today.Year
+        @if (!User.Identity.IsAuthenticated)
+        {
+            <a href="/Admin/Login" class="staff-login">Staff login</a>
+        }
     </footer>
 
     <script src="/js/jquery.min.js"></script>

@@ -1,5 +1,6 @@
 global using Demo.Models;
 global using Demo;
+using Microsoft.AspNetCore.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
@@ -8,7 +9,23 @@ builder.Services.AddSqlServer<DB>($@"
     AttachDbFilename={builder.Environment.ContentRootPath}\DB.mdf;
 ");
 builder.Services.AddScoped<Helper>();
-builder.Services.AddAuthentication().AddCookie();
+builder.Services.AddAuthentication().AddCookie(options =>
+{
+    var goToLogin = options.Events.OnRedirectToLogin;
+
+    // Logged-out visitors: admin pages go to the admin login, other pages to the member login
+    options.Events.OnRedirectToLogin = context =>
+    {
+        var roles = context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<AuthorizeAttribute>()?.Roles ?? "";
+
+        if (roles.Contains("admin", StringComparison.OrdinalIgnoreCase))
+        {
+            context.RedirectUri = context.RedirectUri.Replace("/Account/Login?", "/Admin/Login?");
+        }
+
+        return goToLogin(context);
+    };
+});
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSession();
 
