@@ -7,23 +7,44 @@ namespace Demo.Controllers;
 [Authorize(Roles = "student,public")]
 public class HistoryController(DB db) : Controller
 {
-    // GET: History/Index
-    public IActionResult Index()
+    // GET: History/Index?tab=upcoming or past
+    public IActionResult Index(string? tab)
     {
-        // Only the logged-in user's bookings, latest slot first
+        // Only the logged-in user's bookings
         var m = db.Bookings
                   .Include(b => b.BookingSlots)
                   .ThenInclude(bs => bs.TimeSlot)
                   .ThenInclude(s => s.Facility)
                   .Where(b => b.MemberEmail == User.Identity!.Name)
-                  .OrderByDescending(b => b.BookingSlots.Min(bs => bs.TimeSlot.Date))
-                  .ThenByDescending(b => b.BookingSlots.Min(bs => bs.TimeSlot.StartTime))
                   .ToList();
 
-        // Rows that get a Cancel button
+        // Upcoming: soonest first. Past: everything else, latest first.
+        var upcoming = m.Where(IsUpcoming).OrderBy(FirstStart).ToList();
+        var past = m.Where(b => !IsUpcoming(b)).OrderByDescending(FirstStart).ToList();
+
+        ViewBag.Tab = tab == "past" ? "past" : "upcoming";
+        ViewBag.UpcomingCount = upcoming.Count;
+        ViewBag.PastCount = past.Count;
+
+        // Cards that get a Cancel button
         ViewBag.CancelIds = m.Where(b => CancelError(b) == "").Select(b => b.Id).ToList();
 
-        return View(m);
+        return View(tab == "past" ? past : upcoming);
+    }
+
+    // When the booking's first slot starts
+    private DateTime FirstStart(Booking b)
+    {
+        return b.BookingSlots.Min(bs => bs.TimeSlot.Date.ToDateTime(bs.TimeSlot.StartTime));
+    }
+
+    // Not cancelled, not an expired hold, and the last slot has not ended
+    private bool IsUpcoming(Booking b)
+    {
+        if (b.Status == "Cancelled") return false;
+        if (b.Status == "Pending" && !(b.HoldExpiresAt > DateTime.Now)) return false;
+
+        return b.BookingSlots.Max(bs => bs.TimeSlot.Date.ToDateTime(bs.TimeSlot.EndTime)) > DateTime.Now;
     }
 
     // Return error message, or "" if the booking can be cancelled

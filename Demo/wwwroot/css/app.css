@@ -778,3 +778,95 @@ form[action$="/Delete"] button:hover {
     color: var(--primary);
     background: var(--soft);
 }
+
+/* My Bookings: tabs and booking cards --------------------------------------- */
+.history-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+}
+
+.history-tabs a {
+    padding: 8px 14px;
+    color: var(--muted);
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+}
+
+.history-tabs a:hover {
+    color: var(--primary);
+}
+
+.history-tabs a.active {
+    color: var(--primary);
+    font-weight: bold;
+    border-bottom-color: var(--primary);
+}
+
+.history-count {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--soft);
+    color: var(--nav);
+    font-size: 0.85em;
+}
+
+.history-card {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+.history-info,
+.history-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.history-side {
+    align-items: flex-end;
+}
+
+.history-chip {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--soft);
+    color: var(--nav);
+    font-weight: bold;
+}
+
+.history-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 0.85em;
+}
+
+.history-badge.confirmed { background: var(--soft); border-color: var(--primary); color: var(--nav); }
+.history-badge.checked { background: var(--primary); border-color: var(--primary); color: var(--surface); }
+.history-badge.awaiting { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+.history-badge.cancelled { background: var(--surface); border-color: var(--danger); color: var(--danger); }
+.history-badge.expired { background: var(--bg); color: var(--muted); }
+
+/* Empty tab */
+.history-empty {
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 16px;
+    color: var(--muted);
+    text-align: center;
+}
+
+.history-empty b {
+    color: var(--ink);
+}
