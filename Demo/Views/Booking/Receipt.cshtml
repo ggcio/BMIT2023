@@ -1,0 +1,104 @@
+@using System.Globalization
+@model Booking
+
+@{
+    Layout = null;
+
+    var en = CultureInfo.InvariantCulture;
+
+    // The booking's slots in time order (same facility, same day)
+    var slots = Model.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).ToList();
+    var first = slots[0].TimeSlot;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt @Model.Id</title>
+    <link rel="shortcut icon" href="/images/favicon.png">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap">
+    <link rel="stylesheet" href="/css/app.css" asp-append-version="true">
+</head>
+<body class="receipt-body">
+    <div class="receipt-buttons">
+        <button onclick="window.print()">Print / Save as PDF</button>
+        @* A tab that was not opened by a link cannot close itself, so it goes to My Bookings *@
+        <button class="btn secondary" onclick="window.close(); location = '/History'">Close</button>
+    </div>
+
+    <div class="receipt-paper">
+        <h2>Campus Sports Facility Reservation System</h2>
+        <h1>Receipt</h1>
+
+        <table class="table">
+            <tr>
+                <th>Booking ID</th>
+                <td>@Model.Id</td>
+            </tr>
+            <tr>
+                <th>Issue Date</th>
+                <td>@DateTime.Today.ToString("d MMM yyyy", en)</td>
+            </tr>
+            <tr>
+                <th>Name</th>
+                <td>@Model.User.Name</td>
+            </tr>
+            <tr>
+                <th>Email</th>
+                <td>@Model.User.Email</td>
+            </tr>
+            <tr>
+                <th>Facility</th>
+                <td>@first.Facility.Name</td>
+            </tr>
+            <tr>
+                <th>Category</th>
+                <td>@first.Facility.Category.Name</td>
+            </tr>
+            <tr>
+                <th>Booking Date</th>
+                <td>@first.Date.ToString("d MMM yyyy", en)</td>
+            </tr>
+            <tr>
+                <th>Payment</th>
+                <td>
+                    @if (Model.Payment != null)
+                    {
+                        <div>Card (Stripe)</div>
+                        <div>Reference: <span class="receipt-reference">@Model.Payment.StripeReference</span></div>
+                        <div>Paid on @Model.Payment.PaidAt?.ToString("d MMM yyyy h:mm tt", en)</div>
+                    }
+                    else
+                    {
+                        @:Student – no payment
+                    }
+                </td>
+            </tr>
+        </table>
+
+        <table class="table">
+            <tr>
+                <th>Time</th>
+                <th>Peak</th>
+                <th>Price</th>
+            </tr>
+            @foreach (var bs in slots)
+            {
+                <tr>
+                    <td>@bs.TimeSlot.StartTime.ToString("h:mm tt", en) – @bs.TimeSlot.EndTime.ToString("h:mm tt", en)</td>
+                    <td>@(bs.TimeSlot.IsPeak ? "Yes" : "-")</td>
+                    <td>RM @bs.Price.ToString("F2")</td>
+                </tr>
+            }
+            <tr>
+                <th colspan="2">Total</th>
+                <th>RM @Model.Price.ToString("F2")</th>
+            </tr>
+        </table>
+
+        <img src="/Booking/QrCode/@Model.Id" alt="QR code for booking @Model.Id">
+    </div>
+</body>
+</html>

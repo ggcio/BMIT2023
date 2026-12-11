@@ -67,8 +67,16 @@
     @if (Model.Status == "Confirmed")
     {
         <div class="history-qr">
-            <img src="/Booking/QrCode/@Model.Id" alt="QR code for booking @Model.Id">
-            <span>@(User.IsInRole("student") ? "Bring your student card for check-in." : "Show this QR code at the counter.")</span>
+            @if (Model.CheckedInAt != null)
+            {
+                <span>Checked in at @Model.CheckedInAt.Value.ToString("h:mm tt", en)</span>
+            }
+            else
+            {
+                <img src="/Booking/QrCode/@Model.Id" alt="QR code for booking @Model.Id">
+                <span>@(User.IsInRole("student") ? "Bring your student card for check-in." : "Show this QR code at the counter.")</span>
+            }
         </div>
+        <a href="/Booking/Receipt/@Model.Id" target="_blank" class="btn secondary">Download receipt</a>
     }
 </div>

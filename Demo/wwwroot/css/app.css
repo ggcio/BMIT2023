@@ -962,3 +962,70 @@ button.history-close {
 button.history-close:hover {
     background: var(--soft);
 }
+
+/* Receipt ------------------------------------------------------------------- */
+.receipt-body {
+    display: block;
+    padding: 20px;
+}
+
+.receipt-buttons,
+.receipt-paper {
+    max-width: 700px;
+    margin: 0 auto;
+}
+
+.receipt-buttons {
+    margin-bottom: 16px;
+}
+
+.receipt-paper {
+    box-sizing: border-box;
+    padding: 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+.receipt-paper h1,
+.receipt-paper h2 {
+    margin: 0 0 8px;
+}
+
+.receipt-paper h2 {
+    color: var(--primary);
+}
+
+.receipt-paper .table {
+    margin-bottom: 20px;
+}
+
+/* A Stripe reference is one long word */
+.receipt-reference {
+    overflow-wrap: anywhere;
+}
+
+.receipt-paper img {
+    display: block;
+    width: 160px;
+    height: 160px;
+    margin: 0 auto;
+}
+
+@media print {
+    .receipt-buttons {
+        display: none;
+    }
+
+    .receipt-body {
+        min-height: 0;
+        padding: 0;
+        background: var(--surface);
+    }
+
+    .receipt-paper {
+        max-width: none;
+        padding: 0;
+        border: none;
+    }
+}
