@@ -65,7 +65,7 @@
             <td>@f.HourlyRate.ToString("0.00")</td>
             <td>@f.PeakSurcharge.ToString("0.00")</td>
             <td>
-                <button data-get="/Facility/Update/@f.Id">Update</button>
+                <button class="btn secondary" data-get="/Facility/Update/@f.Id">Update</button>
                 <button data-post="/Facility/Delete/@f.Id" data-confirm="Delete this facility and its photos? This cannot be undone.">Delete</button>
             </td>
         </tr>

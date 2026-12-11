@@ -25,7 +25,7 @@
             <td>@c.Name</td>
             <td>@c.Facilities.Count</td>
             <td>
-                <button data-get="/Category/Update/@c.Id">Update</button>
+                <button class="btn secondary" data-get="/Category/Update/@c.Id">Update</button>
                 <button data-post="/Category/Delete/@c.Id" data-confirm="Delete this category?">Delete</button>
             </td>
         </tr>

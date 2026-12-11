@@ -84,7 +84,7 @@
                 </td>
                 <td>@(past ? "Past" : $"{active[s.Id]} of {g.Key.Capacity} booked")</td>
                 <td>
-                    <button data-get="/TimeSlot/Update/@s.Id">Update</button>
+                    <button class="btn secondary" data-get="/TimeSlot/Update/@s.Id">Update</button>
                     <button data-post="/TimeSlot/Delete/@s.Id" data-confirm="Delete this time slot?">Delete</button>
                 </td>
             </tr>

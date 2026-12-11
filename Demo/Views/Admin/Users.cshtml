@@ -41,7 +41,7 @@
                         {
                             <form asp-action="Unblock" method="post">
                                 <input type="hidden" name="email" value="@user.Email">
-                                <button type="submit">Unblock and reset</button>
+                                <button type="submit" class="btn secondary">Unblock and reset</button>
                             </form>
                         }
                         <button type="button" class="btn secondary" data-get="/Admin/Update?email=@user.Email">Edit</button>

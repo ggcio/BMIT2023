@@ -429,15 +429,15 @@ form[action$="/Delete"] button:hover {
     color: var(--surface);
 }
 
-/* Block buttons: amber */
+/* Block buttons: soft amber */
 .warn {
-    background: #f0a500;
-    color: #3a2a00;
+    background: #fff4dc;
+    color: #8a5a00;
     border-color: #f0a500;
 }
 
 .warn:hover {
-    background: #d99400;
+    background: #ffe8b8;
 }
 
 .actions {
