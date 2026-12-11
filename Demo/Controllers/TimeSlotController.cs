@@ -122,7 +122,7 @@ public class TimeSlotController(DB db) : Controller
         var vm = new BatchSlotVM
         {
             StartDate = DateTime.Today.ToDateOnly(),
-            EndDate = DateTime.Today.AddDays(6).ToDateOnly(),
+            EndDate = DateTime.Today.AddDays(29).ToDateOnly(),
         };
 
         ViewBag.CategoryList = new SelectList(db.Categories.OrderBy(c => c.Name), "Id", "Name");
@@ -292,6 +292,208 @@ public class TimeSlotController(DB db) : Controller
         return RedirectToAction("Index", new { date = vm.StartDate.ToString("yyyy-MM-dd") });
     }
 
+    // GET: TimeSlot/Block
+    public IActionResult Block()
+    {
+        var vm = new BlockSlotVM
+        {
+            StartDate = DateTime.Today.AddDays(7).ToDateOnly(),
+            EndDate = DateTime.Today.AddDays(13).ToDateOnly(),
+        };
+
+        ViewBag.CategoryList = new SelectList(db.Categories.OrderBy(c => c.Name), "Id", "Name");
+        ViewBag.FacilityList = new SelectList(db.Facilities.OrderBy(f => f.Name), "Id", "Name");
+        return View(vm);
+    }
+
+    // POST: TimeSlot/Block
+    [HttpPost]
+    public IActionResult Block(BlockSlotVM vm)
+    {
+        var today = DateTime.Today.ToDateOnly();
+        bool block = vm.Action == "Block";
+
+        // Block: 7 or more days ahead (users cannot see those days yet). Unblock: today onward.
+        if (ModelState.IsValid("Action") && ModelState.IsValid("StartDate"))
+        {
+            if (block && vm.StartDate < today.AddDays(7))
+            {
+                ModelState.AddModelError("StartDate", "Start Date must be at least 7 days from today to block.");
+            }
+            else if (!block && vm.StartDate < today)
+            {
+                ModelState.AddModelError("StartDate", "Start Date out of range.");
+            }
+        }
+
+        if (ModelState.IsValid("StartDate") && ModelState.IsValid("EndDate") && vm.EndDate < vm.StartDate)
+        {
+            ModelState.AddModelError("EndDate", "End Date must not be before Start Date.");
+        }
+
+        // Count both dates, so the same date twice is 1 day
+        if (ModelState.IsValid("StartDate") && ModelState.IsValid("EndDate") &&
+            vm.EndDate.DayNumber - vm.StartDate.DayNumber + 1 > 31)
+        {
+            ModelState.AddModelError("EndDate", "Date range must not exceed 31 days.");
+        }
+
+        if (ModelState.IsValid("StartTime") &&
+            (vm.StartTime.Minute != 0 || vm.StartTime.Second != 0 ||
+             vm.StartTime.Hour < 8 || vm.StartTime.Hour > 19))
+        {
+            ModelState.AddModelError("StartTime", "Start Time must be on the hour from 08:00 to 19:00.");
+        }
+
+        if (ModelState.IsValid("EndTime") &&
+            (vm.EndTime.Minute != 0 || vm.EndTime.Second != 0 ||
+             vm.EndTime.Hour < 9 || vm.EndTime.Hour > 20))
+        {
+            ModelState.AddModelError("EndTime", "End Time must be on the hour from 09:00 to 20:00.");
+        }
+
+        if (ModelState.IsValid("StartTime") && ModelState.IsValid("EndTime") && vm.EndTime <= vm.StartTime)
+        {
+            ModelState.AddModelError("EndTime", "End Time must be after Start Time.");
+        }
+
+        if (ModelState.IsValid("CategoryId") && vm.CategoryId != null &&
+            !db.Categories.Any(c => c.Id == vm.CategoryId))
+        {
+            ModelState.AddModelError("CategoryId", "Invalid Category.");
+        }
+
+        if (ModelState.IsValid("FacilityId") && vm.FacilityId != null)
+        {
+            var facility = db.Facilities.Find(vm.FacilityId);
+
+            if (facility == null)
+            {
+                ModelState.AddModelError("FacilityId", "Invalid Facility.");
+            }
+            else if (ModelState.IsValid("CategoryId") && vm.CategoryId != null && facility.CategoryId != vm.CategoryId)
+            {
+                ModelState.AddModelError("FacilityId", "Facility is not in the selected category.");
+            }
+        }
+
+        if (!ModelState.IsValid)
+        {
+            ViewBag.CategoryList = new SelectList(db.Categories.OrderBy(c => c.Name), "Id", "Name");
+            ViewBag.FacilityList = new SelectList(db.Facilities.OrderBy(f => f.Name), "Id", "Name");
+            return View(vm);
+        }
+
+        // Slots in the date and time range: one facility, else one category's facilities, else all
+        var slots = db.TimeSlots
+                      .Include(s => s.BookingSlots)
+                      .ThenInclude(bs => bs.Booking)
+                      .Where(s => s.Date >= vm.StartDate && s.Date <= vm.EndDate)
+                      .Where(s => s.StartTime >= vm.StartTime && s.StartTime < vm.EndTime);
+
+        if (vm.FacilityId != null)
+        {
+            slots = slots.Where(s => s.FacilityId == vm.FacilityId);
+        }
+        else if (vm.CategoryId != null)
+        {
+            slots = slots.Where(s => s.Facility.CategoryId == vm.CategoryId);
+        }
+
+        var now = DateTime.Now;
+        int done = 0;
+        int skipped = 0;
+
+        foreach (var s in slots.ToList())
+        {
+            // Active booking = Confirmed, or Pending still within the 15-minute hold
+            bool hasActive = s.BookingSlots.Any(bs => bs.Booking.Status == "Confirmed" ||
+                                                      (bs.Booking.Status == "Pending" && bs.Booking.HoldExpiresAt > now));
+
+            // Block skips slots already blocked or booked. Unblock skips slots not blocked.
+            if ((block && (s.IsBlocked || hasActive)) || (!block && !s.IsBlocked))
+            {
+                skipped++;
+                continue;
+            }
+
+            s.IsBlocked = block;
+            done++;
+        }
+
+        db.SaveChanges();
+
+        TempData["Info"] = block ? $"{done} blocked, {skipped} skipped." : $"{done} unblocked, {skipped} skipped.";
+        return RedirectToAction("Index", new { date = vm.StartDate.ToString("yyyy-MM-dd") });
+    }
+
+    // POST: TimeSlot/BlockSlot
+    [HttpPost]
+    public IActionResult BlockSlot(int id)
+    {
+        var s = db.TimeSlots.Find(id);
+
+        if (s == null)
+        {
+            TempData["Info"] = "Time slot not found.";
+            return RedirectToAction("Index");
+        }
+
+        var now = DateTime.Now;
+        bool hasActive = db.BookingSlots.Any(bs => bs.TimeSlotId == s.Id &&
+                                                   (bs.Booking.Status == "Confirmed" ||
+                                                    (bs.Booking.Status == "Pending" && bs.Booking.HoldExpiresAt > now)));
+
+        if (s.IsBlocked)
+        {
+            TempData["Info"] = "Time slot is already blocked.";
+        }
+        else if (s.Date < DateTime.Today.AddDays(7).ToDateOnly())
+        {
+            TempData["Info"] = "Only time slots 7 or more days from today can be blocked.";
+        }
+        else if (hasActive)
+        {
+            TempData["Info"] = "Cannot block a time slot that has active bookings.";
+        }
+        else
+        {
+            s.IsBlocked = true;
+            db.SaveChanges();
+
+            TempData["Info"] = "Time slot blocked.";
+        }
+
+        return RedirectToAction("Index", new { facilityId = s.FacilityId, date = s.Date.ToString("yyyy-MM-dd") });
+    }
+
+    // POST: TimeSlot/UnblockSlot
+    [HttpPost]
+    public IActionResult UnblockSlot(int id)
+    {
+        var s = db.TimeSlots.Find(id);
+
+        if (s == null)
+        {
+            TempData["Info"] = "Time slot not found.";
+            return RedirectToAction("Index");
+        }
+
+        if (!s.IsBlocked)
+        {
+            TempData["Info"] = "Time slot is not blocked.";
+        }
+        else
+        {
+            s.IsBlocked = false;
+            db.SaveChanges();
+
+            TempData["Info"] = "Time slot unblocked.";
+        }
+
+        return RedirectToAction("Index", new { facilityId = s.FacilityId, date = s.Date.ToString("yyyy-MM-dd") });
+    }
+
     // GET: TimeSlot/Update
     public IActionResult Update(int? id)
     {
@@ -299,6 +501,12 @@ public class TimeSlotController(DB db) : Controller
 
         if (s == null)
         {
+            return RedirectToAction("Index");
+        }
+
+        if (s.IsBlocked)
+        {
+            TempData["Info"] = "Unblock this slot before editing it.";
             return RedirectToAction("Index");
         }
 
@@ -329,6 +537,12 @@ public class TimeSlotController(DB db) : Controller
 
         if (s == null)
         {
+            return RedirectToAction("Index");
+        }
+
+        if (s.IsBlocked)
+        {
+            TempData["Info"] = "Unblock this slot before editing it.";
             return RedirectToAction("Index");
         }
 

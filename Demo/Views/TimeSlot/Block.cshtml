@@ -1,0 +1,56 @@
+@model BlockSlotVM
+
+@{
+    ViewBag.Title = "Time Slot | Block";
+}
+
+<p>Block closes slots to users. Block only slots 7 or more days from today; slots already blocked or with an active booking are skipped. Unblock works on any date from today. Choose a facility or a category, or leave both empty for all facilities.</p>
+
+<form method="post" action="/TimeSlot/Block" class="form">
+    <div asp-validation-summary="ModelOnly"></div>
+
+    <label asp-for="Action"></label>
+    <select asp-for="Action" autofocus>
+        <option value="Block">Block</option>
+        <option value="Unblock">Unblock</option>
+    </select>
+    <span asp-validation-for="Action"></span>
+
+    <label asp-for="CategoryId"></label>
+    <select asp-for="CategoryId" asp-items="ViewBag.CategoryList">
+        <option value="">-- All Categories --</option>
+    </select>
+    <span asp-validation-for="CategoryId"></span>
+
+    <label asp-for="FacilityId"></label>
+    <select asp-for="FacilityId" asp-items="ViewBag.FacilityList">
+        <option value="">-- All Facilities --</option>
+    </select>
+    <span asp-validation-for="FacilityId"></span>
+
+    <label asp-for="StartDate"></label>
+    <input asp-for="StartDate" min="@DateTime.Today.ToString("yyyy-MM-dd")">
+    <span asp-validation-for="StartDate"></span>
+
+    <label asp-for="EndDate"></label>
+    <input asp-for="EndDate" min="@DateTime.Today.ToString("yyyy-MM-dd")">
+    <span asp-validation-for="EndDate"></span>
+
+    @* data-rule-step="false": jQuery Validate does not support step on time inputs *@
+    <label asp-for="StartTime"></label>
+    <input asp-for="StartTime" step="3600" data-rule-step="false">
+    <span asp-validation-for="StartTime"></span>
+
+    <label asp-for="EndTime"></label>
+    <input asp-for="EndTime" step="3600" data-rule-step="false">
+    <span asp-validation-for="EndTime"></span>
+
+    <section>
+        <button>Submit</button>
+        <button type="reset">Reset</button>
+    </section>
+</form>
+
+<p>
+    <a href="/TimeSlot/Index">Back to list</a>
+</p>

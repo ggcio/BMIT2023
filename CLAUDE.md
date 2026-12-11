@@ -59,6 +59,8 @@ These rules override your defaults. Follow the prompt exactly and keep the code 
 - Each facility has a capacity (courts 1, gym higher). A slot is full when its active bookings reach the capacity.
 - Active booking everywhere (availability, capacity, in-use checks): status `Confirmed`, or `Pending` with `HoldExpiresAt` later than now. `Cancelled` never counts.
 - Slots in the past cannot be created. A slot that has any booking cannot be edited or deleted.
+- Blocking: an admin can block a slot only if it is dated 7 or more days from today (so it cannot have bookings) and has no active booking. A blocked slot is closed to users and cannot be edited until unblocked. Unblock is allowed any time.
+- Facility/Insert can generate default slots (start times 08:00 to 19:00, next 30 days). The Batch page defaults to 30 days.
 - Price: the facility's hourly rate, plus its peak surcharge when the slot is peak. Each `BookingSlot` stores the price of its slot when it was booked, and `Booking.Price` is the total. Students pay 0.
 - A booking holds 1 to 3 slots at the same facility on the same day, back to back (each slot starts when the previous one ends). Every slot must still be bookable. The member must agree to the terms and conditions before booking.
 - Users can book up to 7 days ahead.
@@ -68,7 +70,7 @@ These rules override your defaults. Follow the prompt exactly and keep the code 
 
 ## Entities
 
-`User`, `Category`, `Facility`, `FacilityPhoto`, `TimeSlot`, `Booking`, `BookingSlot`, `Payment`. `BookingSlot` links a booking to each time slot it holds and stores that slot's price. `Booking` has no `TimeSlotId`. Do not add entities or fields unless the prompt says so.
+`User`, `Category`, `Facility`, `FacilityPhoto`, `TimeSlot`, `Booking`, `BookingSlot`, `Payment`. `BookingSlot` links a booking to each time slot it holds and stores that slot's price. `Booking` has no `TimeSlotId`. `TimeSlot.IsBlocked` marks a slot blocked by an admin. Do not add entities or fields unless the prompt says so.
 
 ## Modules and owners
 

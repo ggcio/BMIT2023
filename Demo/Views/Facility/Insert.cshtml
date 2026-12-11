@@ -33,6 +33,19 @@
     <input asp-for="PeakSurcharge">
     <span asp-validation-for="PeakSurcharge"></span>
 
+    <label asp-for="GenerateSlots"></label>
+    <input asp-for="GenerateSlots">
+    <span asp-validation-for="GenerateSlots"></span>
+
+    @* Used only when Generate is ticked. data-rule-step="false": jQuery Validate does not support step on time inputs *@
+    <label asp-for="PeakFrom"></label>
+    <input asp-for="PeakFrom" step="3600" data-rule-step="false">
+    <span asp-validation-for="PeakFrom"></span>
+
+    <label asp-for="PeakTo"></label>
+    <input asp-for="PeakTo" step="3600" data-rule-step="false">
+    <span asp-validation-for="PeakTo"></span>
+
     <section>
         <button>Submit</button>
         <button type="reset">Reset</button>

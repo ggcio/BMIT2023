@@ -144,6 +144,18 @@ public class FacilityVM
     [Required(ErrorMessage = "Please select a category.")]
     [DisplayName("Category")]
     public int CategoryId { get; set; }
+
+    // Insert only: generate default time slots (Update ignores these)
+    [DisplayName("Generate default time slots (08:00 to 20:00, next 30 days)")]
+    public bool GenerateSlots { get; set; }
+
+    [DataType(DataType.Time)]
+    [DisplayName("Peak From")]
+    public TimeOnly? PeakFrom { get; set; }
+
+    [DataType(DataType.Time)]
+    [DisplayName("Peak To")]
+    public TimeOnly? PeakTo { get; set; }
 }
 
 public class TimeSlotVM
@@ -200,6 +212,39 @@ public class BatchSlotVM
     [DataType(DataType.Time)]
     [DisplayName("Peak To")]
     public TimeOnly? PeakTo { get; set; }
+}
+
+public class BlockSlotVM
+{
+    [Required(ErrorMessage = "{0} is required.")]
+    [RegularExpression("^(Block|Unblock)$", ErrorMessage = "Invalid {0}.")]
+    public string Action { get; set; } = "Block";
+
+    [DisplayName("Category")]
+    public int? CategoryId { get; set; }
+
+    [DisplayName("Facility")]
+    public int? FacilityId { get; set; }
+
+    [Required(ErrorMessage = "{0} is required.")]
+    [DataType(DataType.Date)]
+    [DisplayName("Start Date")]
+    public DateOnly StartDate { get; set; }
+
+    [Required(ErrorMessage = "{0} is required.")]
+    [DataType(DataType.Date)]
+    [DisplayName("End Date")]
+    public DateOnly EndDate { get; set; }
+
+    [Required(ErrorMessage = "{0} is required.")]
+    [DataType(DataType.Time)]
+    [DisplayName("Start Time")]
+    public TimeOnly StartTime { get; set; } = new TimeOnly(8, 0);
+
+    [Required(ErrorMessage = "{0} is required.")]
+    [DataType(DataType.Time)]
+    [DisplayName("End Time")]
+    public TimeOnly EndTime { get; set; } = new TimeOnly(20, 0);
 }
 
 // One row of the time slot table on the Catalog Detail page
