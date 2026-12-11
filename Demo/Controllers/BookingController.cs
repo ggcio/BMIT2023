@@ -275,6 +275,14 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
     [Authorize(Roles = "student,public")]
     public async Task<IActionResult> Create(string? slotIds, int? slotId)
     {
+        // A blocked account cannot book (it may still be logged in from before it was blocked)
+        if (db.Users.Find(User.Identity!.Name)?.IsBlocked == true)
+        {
+            await hp.SignOut();
+            TempData["Info"] = "Your account is blocked. Please contact an administrator.";
+            return Redirect("/Account/Login");
+        }
+
         slotIds ??= slotId?.ToString();
 
         var own = GetOwnBooking(slotIds);
@@ -314,6 +322,14 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
     [HttpPost]
     public async Task<IActionResult> Create(BookingVM vm)
     {
+        // A blocked account cannot book (it may still be logged in from before it was blocked)
+        if (db.Users.Find(User.Identity!.Name)?.IsBlocked == true)
+        {
+            await hp.SignOut();
+            TempData["Info"] = "Your account is blocked. Please contact an administrator.";
+            return Redirect("/Account/Login");
+        }
+
         var own = GetOwnBooking(vm.SlotIds);
 
         if (own != null)
@@ -434,7 +450,18 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
             CancelUrl = site + $"/Booking/Cancel/{booking.Id}",
         };
 
-        var session = GetSessionService().Create(options);
+        Session session;
+
+        try
+        {
+            session = GetSessionService().Create(options);
+        }
+        catch (Exception e) when (e is Stripe.StripeException or HttpRequestException or TaskCanceledException)
+        {
+            // Stripe error, no network or timeout: nothing is saved
+            TempData["Info"] = "Payment could not be started. Please try again.";
+            return RedirectToAction("Confirmation", new { id });
+        }
 
         if (booking.Payment == null)
         {
@@ -450,15 +477,21 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
 
     // GET: Booking/Success?session_id=
     [Authorize(Roles = "student,public")]
-    public IActionResult Success(string session_id)
+    public IActionResult Success(string? session_id)
     {
         Session session;
+
+        if (string.IsNullOrWhiteSpace(session_id))
+        {
+            TempData["Info"] = "Payment could not be verified.";
+            return Redirect("/");
+        }
 
         try
         {
             session = GetSessionService().Get(session_id);
         }
-        catch (Stripe.StripeException)
+        catch (Exception e) when (e is Stripe.StripeException or HttpRequestException or TaskCanceledException)
         {
             TempData["Info"] = "Payment could not be verified.";
             return Redirect("/");

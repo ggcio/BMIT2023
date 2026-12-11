@@ -242,9 +242,9 @@ public class AccountController(DB db,
     // ------------------------------------------------------------------------
 
     // GET: Account/CheckEmail
-    public bool CheckEmail(string email)
+    public bool CheckEmail(string? email)
     {
-        email = email.Trim();
+        email = email?.Trim() ?? "";
         return !db.Users.Any(u => u.Email == email);
     }
 
@@ -263,7 +263,7 @@ public class AccountController(DB db,
             ModelState.AddModelError("", "Please confirm you are not a robot.");
         }
 
-        var email = vm.Email.Trim();
+        var email = vm.Email?.Trim() ?? "";
 
         if (ModelState.IsValid("Email") &&
             db.Users.Any(u => u.Email == email))
@@ -276,7 +276,22 @@ public class AccountController(DB db,
             var err = hp.ValidatePhoto(vm.Photo);
             if (err != "") ModelState.AddModelError("Photo", err);
         }
-        
+
+        // Save the photo first, so no user is saved if it cannot be processed
+        string? photoURL = null;
+
+        if (ModelState.IsValid && vm.Photo != null)
+        {
+            try
+            {
+                photoURL = hp.SavePhoto(vm.Photo, "photos");
+            }
+            catch
+            {
+                ModelState.AddModelError("Photo", "Photo could not be processed.");
+            }
+        }
+
         if (ModelState.IsValid)
         {
             var token = CreateVerificationToken();
@@ -284,8 +299,8 @@ public class AccountController(DB db,
             {
                 Email = email,
                 Password = hp.HashPassword(vm.Password),
-                Name = vm.Name,
-                PhotoURL = vm.Photo == null ? null : hp.SavePhoto(vm.Photo, "photos"),
+                Name = vm.Name.Trim(),
+                PhotoURL = photoURL,
                 Role = IsStudentEmail(email) ? UserRole.student : UserRole.@public,
                 EmailVerified = false,
                 VerifyToken = token,
@@ -392,7 +407,7 @@ public class AccountController(DB db,
         var u = db.Users.Find(User.Identity!.Name);
         if (u == null) return RedirectToAction("Index", "Home");
 
-        if (!hp.VerifyPassword(u.Password, vm.Current))
+        if (ModelState.IsValid("Current") && !hp.VerifyPassword(u.Password, vm.Current))
         {
             ModelState.AddModelError("Current", "Current Password not matched.");
         }
@@ -440,18 +455,33 @@ public class AccountController(DB db,
             if (err != "") ModelState.AddModelError("Photo", err);
         }
 
+        // Save the new photo first, so nothing changes if it cannot be processed
+        string? photoURL = null;
+
+        if (ModelState.IsValid && vm.Photo != null)
+        {
+            try
+            {
+                photoURL = hp.SavePhoto(vm.Photo, "photos");
+            }
+            catch
+            {
+                ModelState.AddModelError("Photo", "Photo could not be processed.");
+            }
+        }
+
         if (ModelState.IsValid)
         {
-            m.Name = vm.Name;
+            m.Name = vm.Name.Trim();
 
-            if (vm.Photo != null)
+            if (photoURL != null)
             {
                 if (m.PhotoURL != null)
                 {
                     hp.DeletePhoto(m.PhotoURL, "photos");
                 }
 
-                m.PhotoURL = hp.SavePhoto(vm.Photo, "photos");
+                m.PhotoURL = photoURL;
             }
 
             db.SaveChanges();
@@ -535,6 +565,8 @@ public class AccountController(DB db,
             user!.Password = hp.HashPassword(vm.New);
             user.ResetToken = null;
             user.ResetExpiresAt = null;
+            user.FailedAttempts = 0;
+            user.LockedUntil = null;
             db.SaveChanges();
 
             TempData["Info"] = "Password reset successfully. You can now log in.";

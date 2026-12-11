@@ -10,10 +10,12 @@ namespace Demo.Models;
 
 public class LoginVM
 {
+    [Required(ErrorMessage = "{0} is required.")]
     [StringLength(100)]
-    [EmailAddress]
+    [EmailAddress(ErrorMessage = "Invalid {0}.")]
     public string Email { get; set; }
 
+    [Required(ErrorMessage = "{0} is required.")]
     [StringLength(100, MinimumLength = 5)]
     [DataType(DataType.Password)]
     public string Password { get; set; }
@@ -23,20 +25,24 @@ public class LoginVM
 
 public class RegisterVM
 {
+    [Required(ErrorMessage = "{0} is required.")]
     [StringLength(100)]
-    [EmailAddress]
+    [EmailAddress(ErrorMessage = "Invalid {0}.")]
     [Remote("CheckEmail", "Account", ErrorMessage = "Duplicated {0}.")]
     public string Email { get; set; }
 
+    [Required(ErrorMessage = "{0} is required.")]
     [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,50}$", ErrorMessage = "Password must be 8 to 50 characters and include an uppercase letter, a lowercase letter, a number and a symbol.")]
     [DataType(DataType.Password)]
     public string Password { get; set; }
 
-    [Compare("Password")]
+    [Required(ErrorMessage = "{0} is required.")]
+    [Compare("Password", ErrorMessage = "Passwords do not match.")]
     [DataType(DataType.Password)]
     [DisplayName("Confirm Password")]
     public string Confirm { get; set; }
 
+    [Required(ErrorMessage = "{0} is required.")]
     [StringLength(100)]
     public string Name { get; set; }
 
@@ -45,17 +51,20 @@ public class RegisterVM
 
 public class UpdatePasswordVM
 {
+    [Required(ErrorMessage = "{0} is required.")]
     [StringLength(100, MinimumLength = 5)]
     [DataType(DataType.Password)]
     [DisplayName("Current Password")]
     public string Current { get; set; }
 
+    [Required(ErrorMessage = "{0} is required.")]
     [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,50}$", ErrorMessage = "Password must be 8 to 50 characters and include an uppercase letter, a lowercase letter, a number and a symbol.")]
     [DataType(DataType.Password)]
     [DisplayName("New Password")]
     public string New { get; set; }
 
-    [Compare("New")]
+    [Required(ErrorMessage = "{0} is required.")]
+    [Compare("New", ErrorMessage = "Passwords do not match.")]
     [DataType(DataType.Password)]
     [DisplayName("Confirm Password")]
     public string Confirm { get; set; }
@@ -65,6 +74,7 @@ public class UpdateProfileVM
 {
     public string? Email { get; set; }
 
+    [Required(ErrorMessage = "{0} is required.")]
     [StringLength(100)]
     public string Name { get; set; }
 
@@ -75,8 +85,9 @@ public class UpdateProfileVM
 
 public class ResetPasswordVM
 {
+    [Required(ErrorMessage = "{0} is required.")]
     [StringLength(100)]
-    [EmailAddress]
+    [EmailAddress(ErrorMessage = "Invalid {0}.")]
     public string Email { get; set; }
 }
 
@@ -84,12 +95,14 @@ public class ResetPasswordTokenVM
 {
     public string Token { get; set; }
 
+    [Required(ErrorMessage = "{0} is required.")]
     [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,50}$", ErrorMessage = "Password must be 8 to 50 characters and include an uppercase letter, a lowercase letter, a number and a symbol.")]
     [DataType(DataType.Password)]
     [DisplayName("New Password")]
     public string New { get; set; }
 
-    [Compare("New")]
+    [Required(ErrorMessage = "{0} is required.")]
+    [Compare("New", ErrorMessage = "Passwords do not match.")]
     [DataType(DataType.Password)]
     [DisplayName("Confirm Password")]
     public string Confirm { get; set; }
@@ -97,8 +110,9 @@ public class ResetPasswordTokenVM
 
 public class ResendVerificationVM
 {
+    [Required(ErrorMessage = "{0} is required.")]
     [StringLength(100)]
-    [EmailAddress]
+    [EmailAddress(ErrorMessage = "Invalid {0}.")]
     public string Email { get; set; }
 }
 
@@ -285,19 +299,23 @@ public class CheckInVM
 
 public class AdminUserInsertVM
 {
+    [Required(ErrorMessage = "{0} is required.")]
     [StringLength(100)]
-    [EmailAddress]
+    [EmailAddress(ErrorMessage = "Invalid {0}.")]
     [Remote("CheckEmail", "Account", ErrorMessage = "Duplicated {0}.")]
     public string Email { get; set; }
 
+    [Required(ErrorMessage = "{0} is required.")]
     [StringLength(100)]
     public string Name { get; set; }
 
+    [Required(ErrorMessage = "{0} is required.")]
     [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,50}$", ErrorMessage = "Password must be 8 to 50 characters and include an uppercase letter, a lowercase letter, a number and a symbol.")]
     [DataType(DataType.Password)]
     public string Password { get; set; }
 
-    [Compare("Password")]
+    [Required(ErrorMessage = "{0} is required.")]
+    [Compare("Password", ErrorMessage = "Passwords do not match.")]
     [DataType(DataType.Password)]
     [DisplayName("Confirm Password")]
     public string Confirm { get; set; }
@@ -307,7 +325,7 @@ public class AdminUserUpdateVM
 {
     public string Email { get; set; }
 
-    [Required]
+    [Required(ErrorMessage = "{0} is required.")]
     [StringLength(100)]
     public string Name { get; set; }
 }

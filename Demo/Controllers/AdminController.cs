@@ -62,7 +62,7 @@ public class AdminController(DB db, Helper hp, IConfiguration config) : Controll
             {
                 Email = email,
                 Password = hp.HashPassword(vm.Password),
-                Name = vm.Name,
+                Name = vm.Name.Trim(),
                 Role = IsStudentEmail(email) ? UserRole.student : UserRole.@public,
                 EmailVerified = true,
             });
@@ -118,7 +118,7 @@ public class AdminController(DB db, Helper hp, IConfiguration config) : Controll
 
         if (ModelState.IsValid)
         {
-            user.Name = vm.Name;
+            user.Name = vm.Name.Trim();
             db.SaveChanges();
 
             TempData["Info"] = "User updated.";
@@ -179,7 +179,7 @@ public class AdminController(DB db, Helper hp, IConfiguration config) : Controll
             {
                 Email = email,
                 Password = hp.HashPassword(vm.Password),
-                Name = vm.Name,
+                Name = vm.Name.Trim(),
                 Role = UserRole.admin,
                 EmailVerified = true,
             });
@@ -216,7 +216,7 @@ public class AdminController(DB db, Helper hp, IConfiguration config) : Controll
         user.LockedUntil = null;
         db.SaveChanges();
 
-        TempData["Info"] = $"{user.Email} has been unblocked.";
+        TempData["Info"] = $"{System.Net.WebUtility.HtmlEncode(user.Email)} has been unblocked.";
         return RedirectToAction(ListFor(user));
     }
 
@@ -242,7 +242,7 @@ public class AdminController(DB db, Helper hp, IConfiguration config) : Controll
             user.IsBlocked = true;
             db.SaveChanges();
 
-            TempData["Info"] = $"{user.Email} has been blocked.";
+            TempData["Info"] = $"{System.Net.WebUtility.HtmlEncode(user.Email)} has been blocked.";
         }
 
         return RedirectToAction(ListFor(user));
@@ -281,7 +281,7 @@ public class AdminController(DB db, Helper hp, IConfiguration config) : Controll
             db.Users.Remove(user);
             db.SaveChanges();
 
-            TempData["Info"] = $"{user.Email} has been deleted.";
+            TempData["Info"] = $"{System.Net.WebUtility.HtmlEncode(user.Email)} has been deleted.";
         }
 
         return RedirectToAction(ListFor(user));
