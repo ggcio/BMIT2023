@@ -214,9 +214,17 @@ public class AccountController(DB db,
     // GET: Account/Logout
     public async Task<IActionResult> Logout(string? returnURL)
     {
+        // Check the role before signing out (u is null if already logged out or deleted)
+        var u = db.Users.Find(User.Identity?.Name ?? "");
+
         TempData["Info"] = "Logout successfully.";
 
         await hp.SignOut();
+
+        if (u != null && IsAdmin(u))
+        {
+            return RedirectToAction(nameof(AdminLogin));
+        }
 
         return RedirectToAction("Index", "Home");
     }
