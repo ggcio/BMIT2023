@@ -104,6 +104,10 @@
     }
     @if (Model.RefundStatus == "RefundDue")
     {
+        if (Model.Payment?.Status == "Paid")
+        {
+            <button data-post="/AdminBooking/RefundStripe/@Model.Id" data-confirm="Refund RM @Model.Payment.Amount.ToString("F2") to the member's card?">Refund via Stripe</button>
+        }
         <button data-post="/AdminBooking/Refunded/@Model.Id" data-confirm="Mark this booking as refunded?">Mark Refunded</button>
     }
 </div>

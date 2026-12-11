@@ -485,6 +485,7 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
         }
 
         booking.Payment!.Status = "Paid";
+        booking.Payment.StripeReference = session.Id; // the session that was paid (Pay may have been opened twice)
         booking.Payment.PaidAt = DateTime.Now;
 
         // Cancelled (hold expired or by an admin) before the payment arrived: never re-confirm
@@ -519,7 +520,7 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
             // Paid too late: the booking stays cancelled and a refund is due
             db.Entry(booking).Reference(b => b.User).Load();
 
-            if (!hp.SendCancelEmail(booking, "the system (payment received after the hold expired)"))
+            if (!hp.SendCancelEmail(booking, "the system (payment received after the booking was cancelled or its hold expired)"))
             {
                 TempData["Info"] += " The email could not be sent.";
             }
