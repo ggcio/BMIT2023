@@ -28,7 +28,7 @@ public class RegisterVM
     [Remote("CheckEmail", "Account", ErrorMessage = "Duplicated {0}.")]
     public string Email { get; set; }
 
-    [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,100}$", ErrorMessage = "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, a number and a symbol.")]
+    [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,50}$", ErrorMessage = "Password must be 8 to 50 characters and include an uppercase letter, a lowercase letter, a number and a symbol.")]
     [DataType(DataType.Password)]
     public string Password { get; set; }
 
@@ -50,7 +50,7 @@ public class UpdatePasswordVM
     [DisplayName("Current Password")]
     public string Current { get; set; }
 
-    [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,100}$", ErrorMessage = "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, a number and a symbol.")]
+    [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,50}$", ErrorMessage = "Password must be 8 to 50 characters and include an uppercase letter, a lowercase letter, a number and a symbol.")]
     [DataType(DataType.Password)]
     [DisplayName("New Password")]
     public string New { get; set; }
@@ -84,7 +84,7 @@ public class ResetPasswordTokenVM
 {
     public string Token { get; set; }
 
-    [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,100}$", ErrorMessage = "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, a number and a symbol.")]
+    [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,50}$", ErrorMessage = "Password must be 8 to 50 characters and include an uppercase letter, a lowercase letter, a number and a symbol.")]
     [DataType(DataType.Password)]
     [DisplayName("New Password")]
     public string New { get; set; }
@@ -248,7 +248,7 @@ public class AdminUserInsertVM
     [StringLength(100)]
     public string Name { get; set; }
 
-    [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,100}$", ErrorMessage = "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, a number and a symbol.")]
+    [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,50}$", ErrorMessage = "Password must be 8 to 50 characters and include an uppercase letter, a lowercase letter, a number and a symbol.")]
     [DataType(DataType.Password)]
     public string Password { get; set; }
 
