@@ -440,6 +440,17 @@ form[action$="/Delete"] button:hover {
     background: #ffe8b8;
 }
 
+/* Unblock buttons: soft blue */
+.unblock {
+    background: #e8f1fb;
+    color: #1f5f99;
+    border-color: #3b82c4;
+}
+
+.unblock:hover {
+    background: #d6e6f7;
+}
+
 .actions {
     display: flex;
     flex-wrap: wrap;
