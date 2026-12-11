@@ -778,3 +778,254 @@ form[action$="/Delete"] button:hover {
     color: var(--primary);
     background: var(--soft);
 }
+
+/* My Bookings: tabs and booking cards --------------------------------------- */
+.history-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+}
+
+.history-tabs a {
+    padding: 8px 14px;
+    color: var(--muted);
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+}
+
+.history-tabs a:hover {
+    color: var(--primary);
+}
+
+.history-tabs a.active {
+    color: var(--primary);
+    font-weight: bold;
+    border-bottom-color: var(--primary);
+}
+
+.history-count {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--soft);
+    color: var(--nav);
+    font-size: 0.85em;
+}
+
+.history-card {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+.history-info,
+.history-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.history-side {
+    align-items: flex-end;
+}
+
+.history-chip {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--soft);
+    color: var(--nav);
+    font-weight: bold;
+}
+
+.history-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 0.85em;
+}
+
+.history-badge.confirmed { background: #d4ecd9; border-color: #6fae82; color: #1b5e30; }
+.history-badge.checked { background: var(--primary); border-color: var(--primary); color: var(--surface); }
+.history-badge.awaiting { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+.history-badge.cancelled { background: var(--surface); border-color: var(--danger); color: var(--danger); }
+.history-badge.expired { background: var(--bg); color: var(--muted); }
+
+/* Empty tab */
+.history-empty {
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 16px;
+    color: var(--muted);
+    text-align: center;
+}
+
+.history-empty b {
+    color: var(--ink);
+}
+
+/* My Bookings: details pop-up */
+.history-dialog {
+    width: 520px;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 32px);
+    box-sizing: border-box;
+    padding: 0;
+    border: none;
+    border-radius: 12px;
+    color: var(--ink);
+}
+
+.history-dialog::backdrop {
+    background: rgb(0 0 0 / 0.5);
+}
+
+.history-box {
+    padding: 20px;
+}
+
+.history-box h2 {
+    margin: 0;
+}
+
+.history-page {
+    max-width: 520px;
+}
+
+.history-detail {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.history-detail .btn {
+    text-align: center;
+}
+
+.history-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.history-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.history-tiles div {
+    padding: 10px;
+    border-radius: 8px;
+    background: var(--soft);
+    text-align: center;
+}
+
+.history-tiles small {
+    display: block;
+    color: var(--muted);
+}
+
+.history-qr {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    text-align: center;
+}
+
+.history-qr img {
+    width: 180px;
+    height: 180px;
+}
+
+button.history-close {
+    padding: 0 10px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 24px;
+}
+
+button.history-close:hover {
+    background: var(--soft);
+}
+
+/* Receipt ------------------------------------------------------------------- */
+.receipt-body {
+    display: block;
+    padding: 20px;
+}
+
+.receipt-buttons,
+.receipt-paper {
+    max-width: 700px;
+    margin: 0 auto;
+}
+
+.receipt-buttons {
+    margin-bottom: 16px;
+}
+
+.receipt-paper {
+    box-sizing: border-box;
+    padding: 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+.receipt-paper h1,
+.receipt-paper h2 {
+    margin: 0 0 8px;
+}
+
+.receipt-paper h2 {
+    color: var(--primary);
+}
+
+.receipt-paper .table {
+    margin-bottom: 20px;
+}
+
+/* A Stripe reference is one long word */
+.receipt-reference {
+    overflow-wrap: anywhere;
+}
+
+.receipt-paper img {
+    display: block;
+    width: 160px;
+    height: 160px;
+    margin: 0 auto;
+}
+
+@media print {
+    .receipt-buttons {
+        display: none;
+    }
+
+    .receipt-body {
+        min-height: 0;
+        padding: 0;
+        background: var(--surface);
+    }
+
+    .receipt-paper {
+        max-width: none;
+        padding: 0;
+        border: none;
+    }
+}

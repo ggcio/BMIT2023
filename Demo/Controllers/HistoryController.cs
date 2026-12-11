@@ -7,23 +7,74 @@ namespace Demo.Controllers;
 [Authorize(Roles = "student,public")]
 public class HistoryController(DB db) : Controller
 {
-    // GET: History/Index
-    public IActionResult Index()
+    // GET: History/Index?tab=upcoming or past
+    public IActionResult Index(string? tab)
     {
-        // Only the logged-in user's bookings, latest slot first
+        // Only the logged-in user's bookings
         var m = db.Bookings
                   .Include(b => b.BookingSlots)
                   .ThenInclude(bs => bs.TimeSlot)
                   .ThenInclude(s => s.Facility)
                   .Where(b => b.MemberEmail == User.Identity!.Name)
-                  .OrderByDescending(b => b.BookingSlots.Min(bs => bs.TimeSlot.Date))
-                  .ThenByDescending(b => b.BookingSlots.Min(bs => bs.TimeSlot.StartTime))
                   .ToList();
 
-        // Rows that get a Cancel button
-        ViewBag.CancelIds = m.Where(b => CancelError(b) == "").Select(b => b.Id).ToList();
+        // Upcoming: soonest first. Past: everything else, latest first.
+        var upcoming = m.Where(IsUpcoming).OrderBy(FirstStart).ToList();
+        var past = m.Where(b => !IsUpcoming(b)).OrderByDescending(FirstStart).ToList();
 
-        return View(m);
+        ViewBag.Tab = tab == "past" ? "past" : "upcoming";
+        ViewBag.UpcomingCount = upcoming.Count;
+        ViewBag.PastCount = past.Count;
+
+        return View(tab == "past" ? past : upcoming);
+    }
+
+    // GET: History/Detail/{id}
+    public IActionResult Detail(int id)
+    {
+        // Only the logged-in user's own booking
+        var b = db.Bookings
+                  .Include(b => b.BookingSlots)
+                  .ThenInclude(bs => bs.TimeSlot)
+                  .ThenInclude(s => s.Facility)
+                  .ThenInclude(f => f.Category)
+                  .Include(b => b.Payment)
+                  .FirstOrDefault(b => b.Id == id && b.MemberEmail == User.Identity!.Name);
+
+        if (b == null) return NotFound();
+
+        // Upcoming bookings show a Cancel button, or the reason they cannot be cancelled
+        ViewBag.IsUpcoming = IsUpcoming(b);
+        ViewBag.CancelError = CancelError(b);
+
+        // The pop-up loads only the details, the URL on its own shows a full page
+        if (Request.IsAjax()) return PartialView("_Detail", b);
+
+        return View(b);
+    }
+
+    // Status label and its colour class, used by the views
+    public static (string Label, string Colour) StatusOf(Booking b)
+    {
+        if (b.Status == "Cancelled") return ("Cancelled", "cancelled");
+        if (b.Status == "Pending") return b.HoldExpiresAt > DateTime.Now ? ("Awaiting payment", "awaiting") : ("Expired", "expired");
+
+        return b.CheckedInAt != null ? ("Checked in", "checked") : ("Confirmed", "confirmed");
+    }
+
+    // When the booking's first slot starts
+    private DateTime FirstStart(Booking b)
+    {
+        return b.BookingSlots.Min(bs => bs.TimeSlot.Date.ToDateTime(bs.TimeSlot.StartTime));
+    }
+
+    // Not cancelled, not an expired hold, and the last slot has not ended
+    private bool IsUpcoming(Booking b)
+    {
+        if (b.Status == "Cancelled") return false;
+        if (b.Status == "Pending" && !(b.HoldExpiresAt > DateTime.Now)) return false;
+
+        return b.BookingSlots.Max(bs => bs.TimeSlot.Date.ToDateTime(bs.TimeSlot.EndTime)) > DateTime.Now;
     }
 
     // Return error message, or "" if the booking can be cancelled
@@ -33,17 +84,25 @@ public class HistoryController(DB db) : Controller
         var slot = b.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).First().TimeSlot;
         var start = slot.Date.ToDateTime(slot.StartTime);
 
-        if ((b.Status != "Pending" && b.Status != "Confirmed") ||
-            b.CheckedInAt != null ||
-            start <= DateTime.Now)
+        if (b.Status != "Pending" && b.Status != "Confirmed")
         {
             return "This booking cannot be cancelled.";
+        }
+
+        if (b.CheckedInAt != null)
+        {
+            return "This booking cannot be cancelled because it is checked in.";
+        }
+
+        if (start <= DateTime.Now)
+        {
+            return "This booking cannot be cancelled because it has started.";
         }
 
         // Public users: up to 24 hours before the slot. Students: any time before it starts.
         if (User.IsInRole("public") && start < DateTime.Now.AddHours(24))
         {
-            return "Bookings can only be cancelled up to 24 hours before the slot.";
+            return "Public bookings can only be cancelled at least 24 hours before the start.";
         }
 
         return "";
@@ -80,15 +139,11 @@ public class HistoryController(DB db) : Controller
         {
             // An admin refunds outside the system and marks it refunded
             b.RefundStatus = "RefundDue";
-            TempData["Info"] = "Booking cancelled. Your refund will be processed by an admin.";
-        }
-        else
-        {
-            TempData["Info"] = "Booking cancelled.";
         }
 
         db.SaveChanges();
 
-        return RedirectToAction("Index");
+        TempData["Info"] = "Booking cancelled.";
+        return Redirect("/History?tab=past");
     }
 }

@@ -1,68 +1,104 @@
+@using System.Globalization
+@using Demo.Controllers
 @model IEnumerable<Booking>
 
 @{
-    ViewBag.Title = "Booking | History";
-    List<int> cancelIds = ViewBag.CancelIds;
+    ViewBag.Title = "My Bookings";
+    string tab = ViewBag.Tab;
 
-    // The booking's slots in time order: the first slot, and the time range "08:00–11:00 (3 slots)"
-    TimeSlot First(Booking x) => x.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).First().TimeSlot;
-    string Range(Booking x)
-    {
-        var s = x.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).ToList();
-        return $"{s[0].TimeSlot.StartTime:HH:mm}–{s[^1].TimeSlot.EndTime:HH:mm}" + (s.Count > 1 ? $" ({s.Count} slots)" : "");
-    }
+    // Always "19 Jul 2026" and "6:00 PM", whatever the site's language setting
+    var en = CultureInfo.InvariantCulture;
 }
+
+<nav class="history-tabs">
+    <a href="/History?tab=upcoming" class="@(tab == "upcoming" ? "active" : "")">Upcoming <span class="history-count">@ViewBag.UpcomingCount</span></a>
+    <a href="/History?tab=past" class="@(tab == "past" ? "active" : "")">Past <span class="history-count">@ViewBag.PastCount</span></a>
+</nav>
 
 @if (!Model.Any())
 {
-    <p>You have no bookings yet.</p>
+    <div class="history-card history-empty">
+        <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M3 10h18M8 3v4M16 3v4" />
+        </svg>
+        <b>@(tab == "past" ? "No past bookings" : "No upcoming bookings")</b>
+        <span>Browse facilities and make a reservation.</span>
+        <a href="/Catalog" class="btn secondary">Back to facilities</a>
+    </div>
 }
 else
 {
-    <p>@Model.Count() record(s)</p>
+    @foreach (var b in Model)
+    {
+        // The booking's slots in time order
+        var slots = b.BookingSlots.Select(bs => bs.TimeSlot).OrderBy(s => s.StartTime).ToList();
 
-    <table class="table">
-        <tr>
-            <th>Id</th>
-            <th>Facility</th>
-            <th>Date</th>
-            <th>Time</th>
-            <th>Price</th>
-            <th>Status</th>
-            <th>Refund Status</th>
-            <th>Checked In</th>
-            <th></th>
-        </tr>
+        var (label, colour) = HistoryController.StatusOf(b);
 
-        @foreach (var b in Model)
-        {
-            // A pending booking whose 15-minute hold has passed
-            var status = b.Status == "Pending" && b.HoldExpiresAt <= DateTime.Now
-                         ? "Pending (expired)"
-                         : b.Status;
-
-            <tr>
-                <td>@b.Id</td>
-                <td>@First(b).Facility.Name</td>
-                <td>@First(b).Date.ToString("dd MMM yyyy")</td>
-                <td>@Range(b)</td>
-                <td>@(b.Price == 0 ? "Free (Student)" : $"RM {b.Price:F2}")</td>
-                <td>@status</td>
-                <td>@(b.RefundStatus == "RefundDue" ? "Refund due" : b.RefundStatus)</td>
-                <td>@(b.CheckedInAt?.ToString("dd MMM yyyy HH:mm") ?? "-")</td>
-                <td>
-                    <a href="/Booking/Confirmation/@b.Id">Detail</a>
-                    @if (cancelIds.Contains(b.Id))
+        <div class="history-card">
+            <div class="history-info">
+                <span class="history-chip">@slots[0].Facility.Name</span>
+                <b>@slots[0].Date.ToString("d MMM yyyy", en)</b>
+                <span>@slots[0].StartTime.ToString("h:mm tt", en) – @slots[^1].EndTime.ToString("h:mm tt", en)</span>
+            </div>
+            <div class="history-side">
+                <div>
+                    <span class="history-badge @colour">@label</span>
+                    @if (b.RefundStatus == "RefundDue")
                     {
-                        <button data-post="/History/Cancel/@b.Id" data-confirm="Cancel this booking?">Cancel</button>
+                        <span class="history-badge awaiting">Refund due</span>
                     }
-                </td>
-            </tr>
-        }
-    </table>
+                    else if (b.RefundStatus == "Refunded")
+                    {
+                        <span class="history-badge expired">Refunded</span>
+                    }
+                </div>
+                <b>RM @b.Price.ToString("F2")</b>
+                <button type="button" class="btn secondary" data-detail="/History/Detail/@b.Id">View details</button>
+            </div>
+        </div>
+    }
+
+    <p>
+        <a href="/Catalog" class="btn secondary">Back to facilities</a>
+    </p>
 }
 
-@* Shown with or without bookings *@
-<p>
-    <a href="/Catalog" class="btn secondary">Back to facilities</a>
-</p>
+<dialog id="dialog" class="history-dialog" aria-labelledby="dialog-title">
+    <div class="history-box">
+        <div class="history-row">
+            <h2 id="dialog-title">Booking Details</h2>
+            <form method="dialog">
+                <button class="history-close" aria-label="Close">&times;</button>
+            </form>
+        </div>
+        <div id="dialog-body"></div>
+    </div>
+</dialog>
+
+@section foot {
+    <script>
+        const dialog = $('#dialog')[0];
+
+        // Load the details into the pop-up. If they did not load (not found or
+        // logged out), open the page itself instead.
+        $('[data-detail]').on('click', e => {
+            const url = e.target.dataset.detail;
+
+            $('#dialog-body').empty().load(url + ' .history-detail', () => {
+                if ($('#dialog-body .history-detail').length) {
+                    dialog.showModal();
+                }
+                else {
+                    location = url;
+                }
+            });
+        });
+
+        // A click on the dialog itself (not on the box inside it) is the backdrop
+        $(dialog).on('click', e => {
+            if (e.target == dialog) dialog.close();
+        });
+    </script>
+}

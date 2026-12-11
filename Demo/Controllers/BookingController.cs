@@ -548,6 +548,25 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
         return File(MakeQr(booking.Id), "image/png");
     }
 
+    // GET: Booking/Receipt/{id}
+    [Authorize(Roles = "student,public")]
+    public IActionResult Receipt(int id)
+    {
+        var booking = GetBooking(id);
+
+        if (booking == null || booking.Status != "Confirmed")
+        {
+            TempData["Info"] = "Receipt is only available for confirmed bookings.";
+            return Redirect("/History");
+        }
+
+        // Load the member and the category, EF links them to the booking
+        db.Users.Find(booking.MemberEmail);
+        db.Categories.Find(booking.BookingSlots[0].TimeSlot.Facility.CategoryId);
+
+        return View(booking);
+    }
+
     // GET: Booking/Confirmation/{id}
     [Authorize(Roles = "student,public")]
     public IActionResult Confirmation(int id)
