@@ -50,11 +50,37 @@ public class ReportController(DB db, Helper hp) : Controller
         {
             from = vm.From.Value;
             to   = vm.To.Value;
+
+            // Month mode needs no check: its years are already limited to 2000 to 2100
+            var min = new DateOnly(2000, 1, 1);
+            var max = new DateOnly(2100, 12, 31);
+
+            if (from < min || from > max)
+            {
+                ModelState.AddModelError("From", "Date out of range.");
+            }
+
+            if (to < min || to > max)
+            {
+                ModelState.AddModelError("To", "Date out of range.");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return false;
+            }
         }
 
         if (from > to)
         {
             ModelState.AddModelError("", "From must not be after To.");
+            return false;
+        }
+
+        // A very long range would make the report slow
+        if (to >= from.AddYears(2))
+        {
+            ModelState.AddModelError("", "Date range cannot be more than 2 years.");
             return false;
         }
 
