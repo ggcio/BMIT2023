@@ -13,11 +13,17 @@
     <span asp-validation-for="Email"></span>
 
     <label asp-for="Password"></label>
-    <input asp-for="Password">
+    <div class="password-box">
+        <input asp-for="Password">
+        <button type="button" data-show-password aria-label="Show password"></button>
+    </div>
     <span asp-validation-for="Password"></span>
 
     <label asp-for="Confirm"></label>
-    <input asp-for="Confirm">
+    <div class="password-box">
+        <input asp-for="Confirm">
+        <button type="button" data-show-password aria-label="Show password"></button>
+    </div>
     <span asp-validation-for="Confirm"></span>
 
     <label asp-for="Name"></label>

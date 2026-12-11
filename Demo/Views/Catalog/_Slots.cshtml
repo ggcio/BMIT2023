@@ -65,10 +65,13 @@ else
     @* Selection bar, updated by the script in Detail.cshtml (admins do not book) *@
     @if (!User.IsInRole("admin"))
     {
-        <div id="panel">
-            <span id="p-summary">No slot selected</span>
-            <p id="p-message"></p>
-            <button type="button" id="book" class="btn" disabled>Continue to booking</button>
+        @* Stacked and left-aligned: two summary lines, then the button *@
+        <div id="panel" style="display: flex; flex-direction: column; align-items: flex-start; gap: 10px;">
+            <div>
+                <b id="p-count">No slot selected</b><br />
+                <span id="p-detail" style="color: var(--muted);">Tick up to 3 back-to-back slots.</span>
+            </div>
+            <button type="button" id="book" class="btn">Continue to booking</button>
         </div>
     }
 }

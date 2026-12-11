@@ -20,7 +20,10 @@
     <span asp-validation-for="Email"></span>
 
     <label asp-for="Password"></label>
-    <input asp-for="Password">
+    <div class="password-box">
+        <input asp-for="Password">
+        <button type="button" data-show-password aria-label="Show password"></button>
+    </div>
     <span asp-validation-for="Password"></span>
 
     <br>
@@ -55,9 +58,9 @@
 }
 
 <p>
-    [ <a href="/Account/Register">Register</a> |
-      <a href="/Account/ResetPassword">Reset Password</a> |
-      <a href="/Account/ResendVerification">Verify Email</a> ]
+    <a href="/Account/Register" class="btn secondary">Register</a>
+    <a href="/Account/ResetPassword" class="btn secondary">Reset Password</a>
+    <a href="/Account/ResendVerification" class="btn secondary">Verify Email</a>
 </p>
 
 @section foot {
