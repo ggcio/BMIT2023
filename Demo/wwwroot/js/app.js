@@ -85,3 +85,19 @@ $('.upload input').on('change', e => {
     // Trigger input validation
     $(e.target).valid();
 });
+
+// Password eye icon: an open eye shows the password, an eye with a line hides it
+const eyeIcon    = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const eyeOffIcon = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg>';
+
+$('[data-show-password]').html(eyeIcon);
+
+// Show or hide the password in the input next to the icon
+$(document).on('click', '[data-show-password]', e => {
+    const b = e.currentTarget;
+    const input = $(b).siblings('input')[0];
+    const show = input.type == 'password';
+    input.type = show ? 'text' : 'password';
+    $(b).html(show ? eyeOffIcon : eyeIcon);
+    b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+});
