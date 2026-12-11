@@ -1057,6 +1057,37 @@ button.history-close:hover {
     .pagination { flex-wrap: wrap; }
 }
 
+/* Admin Home ---------------------------------------------------------------- */
+.admin-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    text-decoration: none;
+}
+
+.admin-tile:hover {
+    background: var(--soft);
+    border-color: var(--primary);
+}
+
+.admin-tile b {
+    font-size: 1.15em;
+}
+
+.admin-tile span {
+    color: var(--muted);
+}
+
+.staff-login {
+    margin-left: 12px;
+    color: var(--surface);
+    font-size: 0.85em;
+}
+
 /* Receipt ------------------------------------------------------------------- */
 .receipt-body {
     display: block;

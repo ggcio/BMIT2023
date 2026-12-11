@@ -31,6 +31,13 @@ public class AdminController(DB db, Helper hp, IConfiguration config) : Controll
         return isAdminAccount && User.IsInRole("superAdmin") ? nameof(Admins) : nameof(Users);
     }
 
+    // GET: Admin/Index
+    public IActionResult Index()
+    {
+        ViewBag.Name = db.Users.Find(User.Identity!.Name)?.Name;
+        return View();
+    }
+
     // GET: Admin/Insert
     public IActionResult Insert()
     {
