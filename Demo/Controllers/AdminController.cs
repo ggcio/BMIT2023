@@ -126,6 +126,7 @@ public class AdminController(DB db, Helper hp, IConfiguration config) : Controll
     public IActionResult Users()
     {
         var users = db.Users
+            .Where(u => u.Role == UserRole.student || u.Role == UserRole.@public)
             .OrderBy(u => u.Email)
             .ToList();
 
@@ -137,7 +138,7 @@ public class AdminController(DB db, Helper hp, IConfiguration config) : Controll
     public IActionResult Admins()
     {
         var admins = db.Users
-            .Where(u => u.Role == UserRole.admin || u.Role == UserRole.superAdmin)
+            .Where(u => u.Role == UserRole.admin)
             .OrderBy(u => u.Email)
             .ToList();
 
