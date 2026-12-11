@@ -852,7 +852,7 @@ form[action$="/Delete"] button:hover {
     font-size: 0.85em;
 }
 
-.history-badge.confirmed { background: var(--soft); border-color: var(--primary); color: var(--nav); }
+.history-badge.confirmed { background: #d4ecd9; border-color: #6fae82; color: #1b5e30; }
 .history-badge.checked { background: var(--primary); border-color: var(--primary); color: var(--surface); }
 .history-badge.awaiting { background: var(--accent); border-color: var(--accent); color: var(--ink); }
 .history-badge.cancelled { background: var(--surface); border-color: var(--danger); color: var(--danger); }
