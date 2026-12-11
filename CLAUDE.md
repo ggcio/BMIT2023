@@ -95,7 +95,7 @@ Run from the solution folder (where the `.sln` is).
 
 Migrations are run by the student in the Package Manager Console, not by Claude Code. Do not run a build while the app is being debugged in Visual Studio, because it locks the output files.
 
-Database: `*.mdf` and `*.ldf` are git-ignored. To reset, delete the database in SQL Server Object Explorer (or ask Claude Code to remove the LocalDB entry and re-attach an empty `DB.mdf`), run `Update-Database` in the Package Manager Console, then run `Data/SampleData.sql` twice so Ids start from 1. `SampleData.sql` generates slots only for today and the next 6 days, so run it again when they expire. Sample logins use password `123456`.
+Database: `*.mdf` and `*.ldf` are git-ignored. To reset, delete the database in SQL Server Object Explorer (or ask Claude Code to remove the LocalDB entry and re-attach an empty `DB.mdf`), run `Update-Database` in the Package Manager Console, then run `Data/SampleData.sql` twice so Ids start from 1. `SampleData.sql` loads TAR UMT Main Branch facilities with their weekly opening hours (kept within 08:00-20:00), slots from 14 days ago to 13 days ahead, and sample bookings and payments. Run it again when the slots expire. Sample logins use password `123456`.
 
 ## Git
 
