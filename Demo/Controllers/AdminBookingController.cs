@@ -159,12 +159,6 @@ public class AdminBookingController(DB db, Helper hp, IConfiguration cf) : Contr
         ViewBag.CheckedIn = todays.Where(b => b.CheckedInAt != null).ToList();
     }
 
-    // GET: AdminBooking/Charts (moved to the Reports page)
-    public IActionResult Charts()
-    {
-        return RedirectToAction("Index", "Report");
-    }
-
     // POST: AdminBooking/Cancel/{id}
     [HttpPost]
     public IActionResult Cancel(int id)

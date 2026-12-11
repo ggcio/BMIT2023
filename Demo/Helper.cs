@@ -105,12 +105,6 @@ public class Helper(IWebHostEnvironment en,
         await ct.HttpContext!.SignOutAsync();
     }
 
-    public string RandomPassword()
-    {
-        string s = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-        return Random.Shared.GetString(s, 10);
-    }
-
 
 
     // ------------------------------------------------------------------------
@@ -267,26 +261,4 @@ public class Helper(IWebHostEnvironment en,
         return new SelectList(list);
     }
 
-
-
-    // ------------------------------------------------------------------------
-    // Shopping Cart Helper Functions
-    // ------------------------------------------------------------------------
-
-    public Dictionary<string, int> GetCart()
-    {
-        return ct.HttpContext!.Session.Get<Dictionary<string, int>>("Cart") ?? [];
-    }
-
-    public void SetCart(Dictionary<string, int>? dict = null)
-    {
-        if (dict == null)
-        {
-            ct.HttpContext!.Session.Remove("Cart");
-        }
-        else
-        {
-            ct.HttpContext!.Session.Set("Cart", dict);
-        }
-    }
 }

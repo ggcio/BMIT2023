@@ -27,13 +27,18 @@ builder.Services.AddAuthentication().AddCookie(options =>
     };
 });
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddSession();
 
 var app = builder.Build();
+
+// Friendly error page: unhandled errors (not in Development, which shows the details) and status codes such as 404
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Home/Error/500");
+}
+app.UseStatusCodePagesWithReExecute("/Home/Error/{0}");
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRequestLocalization("en-MY");
-app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
 app.Use(async (context, next) =>

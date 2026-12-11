@@ -64,6 +64,9 @@
             // Handlers are bound on document, so they still work after AJAX replaces #slots.
             const notNext = 'Please choose slots that are next to each other.';
 
+            // Students do not pay
+            const isStudent = @(User.IsInRole("student") ? "true" : "false");
+
             // Ticked slots in time order
             function selected() {
                 return $('.slot.selected').get()
@@ -91,7 +94,7 @@
 
                 const total = s.reduce((sum, b) => sum + Number(b.dataset.price), 0);
                 $('#p-count').text(s.length == 1 ? '1 slot selected' : `${s.length} slots selected`);
-                $('#p-detail').css('color', '').html(`${s[0].dataset.start}–${s[s.length - 1].dataset.end} · Total <b>RM ${total.toFixed(2)}</b>`);
+                $('#p-detail').css('color', '').html(`${s[0].dataset.start}–${s[s.length - 1].dataset.end} · ${isStudent ? '<b>Free (Student)</b>' : `Total <b>RM ${total.toFixed(2)}</b>`}`);
             }
 
             $(document).on('click', '[data-slot]', e => {
