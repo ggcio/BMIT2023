@@ -41,7 +41,8 @@ VALUES
 INSERT INTO Categories (Name)
 VALUES
 ('Badminton'), ('Squash'), ('Tennis'), ('Pickleball'), ('Futsal'),
-('Football'), ('Table Tennis'), ('Gym'), ('Swimming'), ('Snooker');
+('Football'), ('Table Tennis'), ('Gym'), ('Swimming'), ('Snooker'),
+('Basketball'), ('Volleyball');
 
 -- 5. Facilities (TAR UMT Main Branch). Courts and tables hold 1, gyms and the pool more.
 --    Peak surcharge is about half the hourly rate.
@@ -65,13 +66,20 @@ VALUES
 ('Swimming Pool',          'Aquatic Centre',          40,   6.00,  3.00, (SELECT Id FROM Categories WHERE Name = 'Swimming')),
 ('Squash Court',           'Aquatic Centre',          1,   12.00,  6.00, (SELECT Id FROM Categories WHERE Name = 'Squash')),
 ('Snooker Table',          'Aquatic Centre',          1,    8.00,  4.00, (SELECT Id FROM Categories WHERE Name = 'Snooker')),
-('Aquatic Gymnasium',      'Aquatic Centre',          20,   5.00,  2.00, (SELECT Id FROM Categories WHERE Name = 'Gym'));
+('Aquatic Gymnasium',      'Aquatic Centre',          20,   5.00,  2.00, (SELECT Id FROM Categories WHERE Name = 'Gym')),
+('Basketball Court 1',     'Outdoor Courts',          1,   20.00, 10.00, (SELECT Id FROM Categories WHERE Name = 'Basketball')),
+('Basketball Court 2',     'Outdoor Courts',          1,   20.00, 10.00, (SELECT Id FROM Categories WHERE Name = 'Basketball')),
+('3x3 Basketball Court',   'Outdoor Courts',          1,   15.00,  8.00, (SELECT Id FROM Categories WHERE Name = 'Basketball')),
+('Volleyball Court 1',     'Outdoor Courts',          1,   15.00,  8.00, (SELECT Id FROM Categories WHERE Name = 'Volleyball')),
+('Volleyball Court 2',     'Outdoor Courts',          1,   15.00,  8.00, (SELECT Id FROM Categories WHERE Name = 'Volleyball')),
+('Outdoor Gymnasium',      'Outdoor Courts',          20,   3.00,  2.00, (SELECT Id FROM Categories WHERE Name = 'Gym'));
 
 -- 6. Time slots: one-hour slots from today-14 to today+13. Slots starting at 18:00 or later are peak.
 --    Sports Complex and Aquatic Centre: Mon-Fri 09:00-20:00, Sat 09:00-12:00 and 15:00-19:00, Sun 15:00-19:00
 --    Arena Sky Field: daily 09:00-20:00, except Football Field daily 08:00-19:00
+--    Outdoor Courts: Mon-Fri 09:00-20:00, Sat-Sun 09:00-19:00
 DECLARE @today DATE = CAST(GETDATE() AS DATE);
-DECLARE @day INT = -14, @hour INT, @date DATE, @dow INT, @open BIT;
+DECLARE @day INT = -14, @hour INT, @date DATE, @dow INT, @open BIT, @outdoorOpen BIT;
 
 WHILE @day <= 13
 BEGIN
@@ -90,6 +98,13 @@ BEGIN
             ELSE 0
         END;
 
+        -- Is this hour open at the Outdoor Courts?
+        SET @outdoorOpen = CASE
+            WHEN @dow <= 4 AND @hour BETWEEN 9 AND 19 THEN 1
+            WHEN @dow >= 5 AND @hour BETWEEN 9 AND 18 THEN 1
+            ELSE 0
+        END;
+
         INSERT INTO TimeSlots (Date, StartTime, EndTime, IsPeak, IsBlocked, FacilityId)
         SELECT @date,
                TIMEFROMPARTS(@hour, 0, 0, 0, 0),
@@ -98,7 +113,8 @@ BEGIN
                0,
                Id
         FROM Facilities
-        WHERE (Location <> 'Arena Sky Field' AND @open = 1)
+        WHERE (Location IN ('Sports Complex', 'Sports Complex, Rooftop', 'Aquatic Centre') AND @open = 1)
+           OR (Location = 'Outdoor Courts' AND @outdoorOpen = 1)
            OR (Location = 'Arena Sky Field' AND Name <> 'Football Field' AND @hour BETWEEN 9 AND 19)
            OR (Name = 'Football Field' AND @hour BETWEEN 8 AND 18)
         ORDER BY Id;
