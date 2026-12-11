@@ -2,7 +2,10 @@
 @inject IConfiguration Config
 
 @{
-    ViewBag.Title = "Account | Login";
+    // The same view is used by /Account/Login and /Admin/Login
+    bool adminPage = ViewBag.AdminPage == true;
+
+    ViewBag.Title = adminPage ? "Admin Login" : "Account | Login";
 }
 
 <form class="form" method="post">
@@ -57,11 +60,14 @@
     </script>
 }
 
-<p>
-    <a href="/Account/Register" class="btn secondary">Register</a>
-    <a href="/Account/ResetPassword" class="btn secondary">Reset Password</a>
-    <a href="/Account/ResendVerification" class="btn secondary">Verify Email</a>
-</p>
+@if (!adminPage)
+{
+    <p>
+        <a href="/Account/Register" class="btn secondary">Register</a>
+        <a href="/Account/ResetPassword" class="btn secondary">Reset Password</a>
+        <a href="/Account/ResendVerification" class="btn secondary">Verify Email</a>
+    </p>
+}
 
 @section foot {
     <script src="https://www.google.com/recaptcha/api.js" async defer></script>

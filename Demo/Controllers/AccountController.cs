@@ -106,9 +106,44 @@ public class AccountController(DB db,
     [HttpPost]
     public async Task<IActionResult> Login(LoginVM vm, string? returnURL)
     {
+        return await DoLogin(vm, returnURL, false);
+    }
+
+    // GET: Admin/Login
+    [HttpGet("/Admin/Login")]
+    public IActionResult AdminLogin()
+    {
+        ViewBag.AdminPage = true;
+        return View("Login");
+    }
+
+    // POST: Admin/Login
+    [HttpPost("/Admin/Login")]
+    public async Task<IActionResult> AdminLogin(LoginVM vm, string? returnURL)
+    {
+        return await DoLogin(vm, returnURL, true);
+    }
+
+    private static bool IsAdmin(User user)
+    {
+        return user.Role == UserRole.admin || user.Role == UserRole.superAdmin;
+    }
+
+    // Shared by both login pages. adminPage: true for /Admin/Login, false for /Account/Login
+    private async Task<IActionResult> DoLogin(LoginVM vm, string? returnURL, bool adminPage)
+    {
+        ViewBag.AdminPage = adminPage;
+
+        // Blank or invalid email or password
+        if (!ModelState.IsValid)
+        {
+            return View("Login", vm);
+        }
+
         var captchaValid = await IsCaptchaValid();
         var email = vm.Email.Trim();
         var u = db.Users.Find(email);
+        var wrongRole = u != null && IsAdmin(u) != adminPage;
 
         // Captcha first, so a missing captcha is not counted as a failed login
         if (!captchaValid)
@@ -119,7 +154,9 @@ public class AccountController(DB db,
         {
             AddLockoutError(u, ModelState);
         }
+        // Wrong role counts as a failed login, and its password is not checked
         else if (u == null ||
+                 wrongRole ||
                  !hp.VerifyPassword(u.Password, vm.Password) ||
                  (u.Role == UserRole.student && !IsStudentEmail(u.Email)))
         {
@@ -133,6 +170,10 @@ public class AccountController(DB db,
             if (u != null && u.LockedUntil > DateTime.UtcNow)
             {
                 AddLockoutError(u, ModelState);
+            }
+            else if (wrongRole)
+            {
+                ModelState.AddModelError("", adminPage ? "Please use the member login page." : "Please use the admin login page.");
             }
             else
             {
@@ -153,19 +194,21 @@ public class AccountController(DB db,
             TempData["Info"] = "Login successfully.";
 
             await hp.SignIn(u!.Email, u.Role.ToString(), vm.RememberMe);
-            
-            if (string.IsNullOrEmpty(returnURL))
+
+            if (Url.IsLocalUrl(returnURL))
             {
-                return RedirectToAction("Index", "Home");
+                return LocalRedirect(returnURL);
             }
+
+            return adminPage ? Redirect("/Admin") : RedirectToAction("Index", "Home");
         }
-        
+
         if (u?.LockedUntil is DateTime lockedUntil && lockedUntil > DateTime.UtcNow)
         {
             ViewBag.LockoutSeconds = Math.Max(1, (int)Math.Ceiling((lockedUntil - DateTime.UtcNow).TotalSeconds));
         }
 
-        return View(vm);
+        return View("Login", vm);
     }
 
     // GET: Account/Logout
@@ -487,7 +530,7 @@ public class AccountController(DB db,
             db.SaveChanges();
 
             TempData["Info"] = "Password reset successfully. You can now log in.";
-            return RedirectToAction(nameof(Login));
+            return RedirectToAction(IsAdmin(user) ? nameof(AdminLogin) : nameof(Login));
         }
 
         return View(vm);
