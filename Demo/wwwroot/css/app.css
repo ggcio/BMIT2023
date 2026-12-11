@@ -429,6 +429,17 @@ form[action$="/Delete"] button:hover {
     color: var(--surface);
 }
 
+/* Block buttons: amber */
+.warn {
+    background: #f0a500;
+    color: #3a2a00;
+    border-color: #f0a500;
+}
+
+.warn:hover {
+    background: #d99400;
+}
+
 .actions {
     display: flex;
     flex-wrap: wrap;
