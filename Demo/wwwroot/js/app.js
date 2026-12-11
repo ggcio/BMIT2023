@@ -85,3 +85,13 @@ $('.upload input').on('change', e => {
     // Trigger input validation
     $(e.target).valid();
 });
+
+// Show or hide the password in the input next to the button
+$(document).on('click', '[data-show-password]', e => {
+    const b = e.currentTarget;
+    const input = $(b).siblings('input')[0];
+    const show = input.type == 'password';
+    input.type = show ? 'text' : 'password';
+    b.textContent = show ? 'Hide' : 'Show';
+    b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+});
