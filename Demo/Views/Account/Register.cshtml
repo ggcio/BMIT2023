@@ -13,16 +13,16 @@
     <span asp-validation-for="Email"></span>
 
     <label asp-for="Password"></label>
-    <div style="display: flex; gap: 5px; place-self: stretch;">
-        <input asp-for="Password" style="flex: 1;">
-        <button type="button" data-show-password aria-label="Show password">Show</button>
+    <div class="password-box">
+        <input asp-for="Password">
+        <button type="button" data-show-password aria-label="Show password"></button>
     </div>
     <span asp-validation-for="Password"></span>
 
     <label asp-for="Confirm"></label>
-    <div style="display: flex; gap: 5px; place-self: stretch;">
-        <input asp-for="Confirm" style="flex: 1;">
-        <button type="button" data-show-password aria-label="Show password">Show</button>
+    <div class="password-box">
+        <input asp-for="Confirm">
+        <button type="button" data-show-password aria-label="Show password"></button>
     </div>
     <span asp-validation-for="Confirm"></span>
 
