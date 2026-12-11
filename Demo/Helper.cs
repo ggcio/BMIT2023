@@ -171,6 +171,39 @@ public class Helper(IWebHostEnvironment en,
         }
     }
 
+    // Email the member that their refund is done. Returns false if the email could not be sent.
+    // viaStripe: true for Refund via Stripe, false for Mark Refunded.
+    // Needs the booking's User, Payment and BookingSlots (with TimeSlot and Facility).
+    public bool SendRefundEmail(Booking b, bool viaStripe)
+    {
+        try
+        {
+            var amount = $"RM {b.Payment?.Amount ?? b.Price:F2}";
+
+            var message = viaStripe
+                ? $"Your refund of {amount} has been sent to your card. It may take 5 to 10 days to appear."
+                : $"Your refund of {amount} has been processed.";
+
+            using var mail = new MailMessage();
+            mail.To.Add(new MailAddress(b.User.Email, b.User.Name));
+            mail.Subject = $"Refund for booking {b.Id}";
+            mail.IsBodyHtml = true;
+            mail.Body = $@"
+                <p>Dear {WebUtility.HtmlEncode(b.User.Name)},</p>
+                <p>{message}</p>
+                {BookingTable(b)}
+                <p>From, Campus Sports Facility Reservation System</p>
+            ";
+
+            SendEmail(mail);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     // HTML table of a booking's details, each slot's price and the total, for emails
     private string BookingTable(Booking b)
     {

@@ -213,6 +213,10 @@ public class AdminBookingController(DB db, Helper hp, IConfiguration cf) : Contr
     public IActionResult RefundStripe(int id)
     {
         var b = db.Bookings
+                  .Include(b => b.User)
+                  .Include(b => b.BookingSlots)
+                  .ThenInclude(bs => bs.TimeSlot)
+                  .ThenInclude(s => s.Facility)
                   .Include(b => b.Payment)
                   .FirstOrDefault(b => b.Id == id);
 
@@ -264,6 +268,12 @@ public class AdminBookingController(DB db, Helper hp, IConfiguration cf) : Contr
             {
                 TempData["Info"] = "Could not reach Stripe. Please try again.";
             }
+
+            // It was RefundDue above, so this request refunded it
+            if (b.RefundStatus == "Refunded" && !hp.SendRefundEmail(b, true))
+            {
+                TempData["Info"] += " The email could not be sent.";
+            }
         }
 
         return RedirectToAction("Detail", new { id });
@@ -273,7 +283,13 @@ public class AdminBookingController(DB db, Helper hp, IConfiguration cf) : Contr
     [HttpPost]
     public IActionResult Refunded(int id)
     {
-        var b = db.Bookings.Find(id);
+        var b = db.Bookings
+                  .Include(b => b.User)
+                  .Include(b => b.BookingSlots)
+                  .ThenInclude(bs => bs.TimeSlot)
+                  .ThenInclude(s => s.Facility)
+                  .Include(b => b.Payment)
+                  .FirstOrDefault(b => b.Id == id);
 
         if (b == null)
         {
@@ -285,6 +301,11 @@ public class AdminBookingController(DB db, Helper hp, IConfiguration cf) : Contr
             db.SaveChanges();
 
             TempData["Info"] = "Refund marked as paid.";
+
+            if (!hp.SendRefundEmail(b, false))
+            {
+                TempData["Info"] += " The email could not be sent.";
+            }
         }
         else
         {
