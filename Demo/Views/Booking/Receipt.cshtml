@@ -98,7 +98,14 @@
             </tr>
         </table>
 
-        <img src="/Booking/QrCode/@Model.Id" alt="QR code for booking @Model.Id">
+        @if (Model.CheckedInAt != null)
+        {
+            <p>Checked in at @Model.CheckedInAt.Value.ToString("h:mm tt", en)</p>
+        }
+        else
+        {
+            <img src="/Booking/QrCode/@Model.Id" alt="QR code for booking @Model.Id">
+        }
     </div>
 </body>
 </html>

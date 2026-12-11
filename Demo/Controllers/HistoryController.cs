@@ -26,9 +26,6 @@ public class HistoryController(DB db) : Controller
         ViewBag.UpcomingCount = upcoming.Count;
         ViewBag.PastCount = past.Count;
 
-        // Cards that get a Cancel button
-        ViewBag.CancelIds = m.Where(b => CancelError(b) == "").Select(b => b.Id).ToList();
-
         return View(tab == "past" ? past : upcoming);
     }
 
@@ -41,9 +38,14 @@ public class HistoryController(DB db) : Controller
                   .ThenInclude(bs => bs.TimeSlot)
                   .ThenInclude(s => s.Facility)
                   .ThenInclude(f => f.Category)
+                  .Include(b => b.Payment)
                   .FirstOrDefault(b => b.Id == id && b.MemberEmail == User.Identity!.Name);
 
         if (b == null) return NotFound();
+
+        // Upcoming bookings show a Cancel button, or the reason they cannot be cancelled
+        ViewBag.IsUpcoming = IsUpcoming(b);
+        ViewBag.CancelError = CancelError(b);
 
         // The pop-up loads only the details, the URL on its own shows a full page
         if (Request.IsAjax()) return PartialView("_Detail", b);
@@ -82,17 +84,25 @@ public class HistoryController(DB db) : Controller
         var slot = b.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).First().TimeSlot;
         var start = slot.Date.ToDateTime(slot.StartTime);
 
-        if ((b.Status != "Pending" && b.Status != "Confirmed") ||
-            b.CheckedInAt != null ||
-            start <= DateTime.Now)
+        if (b.Status != "Pending" && b.Status != "Confirmed")
         {
             return "This booking cannot be cancelled.";
+        }
+
+        if (b.CheckedInAt != null)
+        {
+            return "This booking cannot be cancelled because it is checked in.";
+        }
+
+        if (start <= DateTime.Now)
+        {
+            return "This booking cannot be cancelled because it has started.";
         }
 
         // Public users: up to 24 hours before the slot. Students: any time before it starts.
         if (User.IsInRole("public") && start < DateTime.Now.AddHours(24))
         {
-            return "Bookings can only be cancelled up to 24 hours before the slot.";
+            return "Public bookings can only be cancelled at least 24 hours before the start.";
         }
 
         return "";
@@ -129,15 +139,11 @@ public class HistoryController(DB db) : Controller
         {
             // An admin refunds outside the system and marks it refunded
             b.RefundStatus = "RefundDue";
-            TempData["Info"] = "Booking cancelled. Your refund will be processed by an admin.";
-        }
-        else
-        {
-            TempData["Info"] = "Booking cancelled.";
         }
 
         db.SaveChanges();
 
-        return RedirectToAction("Index");
+        TempData["Info"] = "Booking cancelled.";
+        return Redirect("/History?tab=past");
     }
 }

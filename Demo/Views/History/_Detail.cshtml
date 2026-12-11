@@ -10,6 +10,13 @@
     var slots = Model.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).ToList();
     var first = slots[0].TimeSlot;
     var last  = slots[^1].TimeSlot;
+
+    // Cancel confirm box: a paid booking is refunded
+    var confirm = "Cancel this whole booking?";
+    if (Model.Payment?.Status == "Paid")
+    {
+        confirm += $" RM {Model.Payment.Amount:F2} will be refunded by the admin.";
+    }
 }
 
 <div class="history-detail">
@@ -78,5 +85,17 @@
             }
         </div>
         <a href="/Booking/Receipt/@Model.Id" target="_blank" class="btn secondary">Download receipt</a>
+    }
+
+    @if (ViewBag.IsUpcoming)
+    {
+        if (ViewBag.CancelError == "")
+        {
+            <button data-post="/History/Cancel/@Model.Id" data-confirm="@confirm">Cancel booking</button>
+        }
+        else
+        {
+            <span>@ViewBag.CancelError</span>
+        }
     }
 </div>

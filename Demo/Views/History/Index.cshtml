@@ -5,7 +5,6 @@
 @{
     ViewBag.Title = "My Bookings";
     string tab = ViewBag.Tab;
-    List<int> cancelIds = ViewBag.CancelIds;
 
     // Always "19 Jul 2026" and "6:00 PM", whatever the site's language setting
     var en = CultureInfo.InvariantCulture;
@@ -56,13 +55,7 @@ else
                     }
                 </div>
                 <b>RM @b.Price.ToString("F2")</b>
-                <div>
-                    <button type="button" class="btn secondary" data-detail="/History/Detail/@b.Id">View details</button>
-                    @if (tab == "upcoming" && cancelIds.Contains(b.Id))
-                    {
-                        <button data-post="/History/Cancel/@b.Id" data-confirm="Cancel this booking?">Cancel</button>
-                    }
-                </div>
+                <button type="button" class="btn secondary" data-detail="/History/Detail/@b.Id">View details</button>
             </div>
         </div>
     }
