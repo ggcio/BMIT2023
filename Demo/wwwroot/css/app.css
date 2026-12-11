@@ -870,3 +870,95 @@ form[action$="/Delete"] button:hover {
 .history-empty b {
     color: var(--ink);
 }
+
+/* My Bookings: details pop-up */
+.history-dialog {
+    width: 520px;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 32px);
+    box-sizing: border-box;
+    padding: 0;
+    border: none;
+    border-radius: 12px;
+    color: var(--ink);
+}
+
+.history-dialog::backdrop {
+    background: rgb(0 0 0 / 0.5);
+}
+
+.history-box {
+    padding: 20px;
+}
+
+.history-box h2 {
+    margin: 0;
+}
+
+.history-page {
+    max-width: 520px;
+}
+
+.history-detail {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.history-detail .btn {
+    text-align: center;
+}
+
+.history-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.history-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.history-tiles div {
+    padding: 10px;
+    border-radius: 8px;
+    background: var(--soft);
+    text-align: center;
+}
+
+.history-tiles small {
+    display: block;
+    color: var(--muted);
+}
+
+.history-qr {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    text-align: center;
+}
+
+.history-qr img {
+    width: 180px;
+    height: 180px;
+}
+
+button.history-close {
+    padding: 0 10px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 24px;
+}
+
+button.history-close:hover {
+    background: var(--soft);
+}

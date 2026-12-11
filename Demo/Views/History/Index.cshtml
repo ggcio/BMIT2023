@@ -1,4 +1,5 @@
 @using System.Globalization
+@using Demo.Controllers
 @model IEnumerable<Booking>
 
 @{
@@ -34,11 +35,7 @@ else
         // The booking's slots in time order
         var slots = b.BookingSlots.Select(bs => bs.TimeSlot).OrderBy(s => s.StartTime).ToList();
 
-        // Status label and its colour class
-        var (label, colour) = b.Status == "Cancelled" ? ("Cancelled", "cancelled")
-                            : b.Status == "Pending" ? (b.HoldExpiresAt > DateTime.Now ? ("Awaiting payment", "awaiting") : ("Expired", "expired"))
-                            : b.CheckedInAt != null ? ("Checked in", "checked")
-                            : ("Confirmed", "confirmed");
+        var (label, colour) = HistoryController.StatusOf(b);
 
         <div class="history-card">
             <div class="history-info">
@@ -60,7 +57,7 @@ else
                 </div>
                 <b>RM @b.Price.ToString("F2")</b>
                 <div>
-                    <a href="/Booking/Confirmation/@b.Id">Detail</a>
+                    <button type="button" class="btn secondary" data-detail="/History/Detail/@b.Id">View details</button>
                     @if (tab == "upcoming" && cancelIds.Contains(b.Id))
                     {
                         <button data-post="/History/Cancel/@b.Id" data-confirm="Cancel this booking?">Cancel</button>
@@ -73,4 +70,42 @@ else
     <p>
         <a href="/Catalog" class="btn secondary">Back to facilities</a>
     </p>
+}
+
+<dialog id="dialog" class="history-dialog" aria-labelledby="dialog-title">
+    <div class="history-box">
+        <div class="history-row">
+            <h2 id="dialog-title">Booking Details</h2>
+            <form method="dialog">
+                <button class="history-close" aria-label="Close">&times;</button>
+            </form>
+        </div>
+        <div id="dialog-body"></div>
+    </div>
+</dialog>
+
+@section foot {
+    <script>
+        const dialog = $('#dialog')[0];
+
+        // Load the details into the pop-up. If they did not load (not found or
+        // logged out), open the page itself instead.
+        $('[data-detail]').on('click', e => {
+            const url = e.target.dataset.detail;
+
+            $('#dialog-body').empty().load(url + ' .history-detail', () => {
+                if ($('#dialog-body .history-detail').length) {
+                    dialog.showModal();
+                }
+                else {
+                    location = url;
+                }
+            });
+        });
+
+        // A click on the dialog itself (not on the box inside it) is the backdrop
+        $(dialog).on('click', e => {
+            if (e.target == dialog) dialog.close();
+        });
+    </script>
 }

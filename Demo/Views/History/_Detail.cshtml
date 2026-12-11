@@ -1,0 +1,74 @@
+@using System.Globalization
+@using Demo.Controllers
+@model Booking
+
+@{
+    var en = CultureInfo.InvariantCulture;
+    var (label, colour) = HistoryController.StatusOf(Model);
+
+    // The booking's slots in time order (same facility, same day)
+    var slots = Model.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).ToList();
+    var first = slots[0].TimeSlot;
+    var last  = slots[^1].TimeSlot;
+}
+
+<div class="history-detail">
+    <div class="history-row">
+        <b>Booking ID: @Model.Id</b>
+        <div>
+            <span class="history-badge @colour">@label</span>
+            @if (Model.RefundStatus == "RefundDue")
+            {
+                <span class="history-badge awaiting">Refund due</span>
+            }
+            else if (Model.RefundStatus == "Refunded")
+            {
+                <span class="history-badge expired">Refunded</span>
+            }
+        </div>
+    </div>
+
+    <div class="history-tiles">
+        <div><small>Date</small><b>@first.Date.ToString("d MMM yyyy", en)</b></div>
+        <div><small>Start</small><b>@first.StartTime.ToString("h:mm tt", en)</b></div>
+        <div><small>End</small><b>@last.EndTime.ToString("h:mm tt", en)</b></div>
+    </div>
+
+    <div class="history-row">
+        <b>@first.Facility.Name</b>
+        <span class="history-chip">@first.Facility.Category.Name</span>
+    </div>
+
+    <table class="table">
+        <tr>
+            <th>Time</th>
+            <th>Peak</th>
+            <th>Price</th>
+        </tr>
+        @foreach (var bs in slots)
+        {
+            <tr>
+                <td>@bs.TimeSlot.StartTime.ToString("h:mm tt", en) – @bs.TimeSlot.EndTime.ToString("h:mm tt", en)</td>
+                <td>@(bs.TimeSlot.IsPeak ? "Yes" : "-")</td>
+                <td>RM @bs.Price.ToString("F2")</td>
+            </tr>
+        }
+        <tr>
+            <th colspan="2">Total</th>
+            <th>RM @Model.Price.ToString("F2")</th>
+        </tr>
+    </table>
+
+    @if (label == "Awaiting payment")
+    {
+        <a href="/Booking/Pay/@Model.Id" class="btn">Pay now</a>
+    }
+
+    @if (Model.Status == "Confirmed")
+    {
+        <div class="history-qr">
+            <img src="/Booking/QrCode/@Model.Id" alt="QR code for booking @Model.Id">
+            <span>@(User.IsInRole("student") ? "Bring your student card for check-in." : "Show this QR code at the counter.")</span>
+        </div>
+    }
+</div>

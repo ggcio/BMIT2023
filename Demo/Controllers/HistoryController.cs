@@ -32,6 +32,34 @@ public class HistoryController(DB db) : Controller
         return View(tab == "past" ? past : upcoming);
     }
 
+    // GET: History/Detail/{id}
+    public IActionResult Detail(int id)
+    {
+        // Only the logged-in user's own booking
+        var b = db.Bookings
+                  .Include(b => b.BookingSlots)
+                  .ThenInclude(bs => bs.TimeSlot)
+                  .ThenInclude(s => s.Facility)
+                  .ThenInclude(f => f.Category)
+                  .FirstOrDefault(b => b.Id == id && b.MemberEmail == User.Identity!.Name);
+
+        if (b == null) return NotFound();
+
+        // The pop-up loads only the details, the URL on its own shows a full page
+        if (Request.IsAjax()) return PartialView("_Detail", b);
+
+        return View(b);
+    }
+
+    // Status label and its colour class, used by the views
+    public static (string Label, string Colour) StatusOf(Booking b)
+    {
+        if (b.Status == "Cancelled") return ("Cancelled", "cancelled");
+        if (b.Status == "Pending") return b.HoldExpiresAt > DateTime.Now ? ("Awaiting payment", "awaiting") : ("Expired", "expired");
+
+        return b.CheckedInAt != null ? ("Checked in", "checked") : ("Confirmed", "confirmed");
+    }
+
     // When the booking's first slot starts
     private DateTime FirstStart(Booking b)
     {
