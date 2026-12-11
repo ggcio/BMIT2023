@@ -6,7 +6,7 @@ using X.PagedList.Extensions;
 namespace Demo.Controllers;
 
 [Authorize(Roles = "admin,superAdmin")]
-public class AdminBookingController(DB db) : Controller
+public class AdminBookingController(DB db, Helper hp) : Controller
 {
     // GET: AdminBooking/Index?status=&page=
     public IActionResult Index(string? status, int page = 1)
@@ -169,6 +169,10 @@ public class AdminBookingController(DB db) : Controller
     public IActionResult Cancel(int id)
     {
         var b = db.Bookings
+                  .Include(b => b.User)
+                  .Include(b => b.BookingSlots)
+                  .ThenInclude(bs => bs.TimeSlot)
+                  .ThenInclude(s => s.Facility)
                   .Include(b => b.Payment)
                   .FirstOrDefault(b => b.Id == id);
 
@@ -189,6 +193,11 @@ public class AdminBookingController(DB db) : Controller
             db.SaveChanges();
 
             TempData["Info"] = "Booking cancelled.";
+
+            if (!hp.SendCancelEmail(b, "an admin"))
+            {
+                TempData["Info"] += " The email could not be sent.";
+            }
         }
         else
         {

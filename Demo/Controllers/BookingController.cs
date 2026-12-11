@@ -514,6 +514,16 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
         {
             SendReceipt(booking.Id);
         }
+        else
+        {
+            // Paid too late: the booking stays cancelled and a refund is due
+            db.Entry(booking).Reference(b => b.User).Load();
+
+            if (!hp.SendCancelEmail(booking, "the system (payment received after the hold expired)"))
+            {
+                TempData["Info"] += " The email could not be sent.";
+            }
+        }
 
         return RedirectToAction("Confirmation", new { booking.Id });
     }

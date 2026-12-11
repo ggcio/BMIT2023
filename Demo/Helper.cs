@@ -133,9 +133,67 @@ public class Helper(IWebHostEnvironment en,
             Port = port,
             EnableSsl = true,
             Credentials = new NetworkCredential(user, pass),
+            Timeout = 15000, // 15 seconds
         };
 
         smtp.Send(mail);
+    }
+
+    // Email the member that their booking is cancelled. Returns false if the email could not be sent.
+    // Needs the booking's User, Payment and BookingSlots (with TimeSlot and Facility).
+    public bool SendCancelEmail(Booking b, string cancelledBy)
+    {
+        try
+        {
+            var refund = b.Payment?.Status == "Paid"
+                ? $"<p>RM {b.Payment.Amount:F2} will be refunded to your card.</p>"
+                : "";
+
+            using var mail = new MailMessage();
+            mail.To.Add(new MailAddress(b.User.Email, b.User.Name));
+            mail.Subject = $"Booking {b.Id} cancelled";
+            mail.IsBodyHtml = true;
+            mail.Body = $@"
+                <p>Dear {WebUtility.HtmlEncode(b.User.Name)},</p>
+                <p>Your booking has been cancelled.</p>
+                <p>Cancelled by: {cancelledBy}</p>
+                {BookingTable(b)}
+                {refund}
+                <p>From, Campus Sports Facility Reservation System</p>
+            ";
+
+            SendEmail(mail);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    // HTML table of a booking's details, each slot's price and the total, for emails
+    private string BookingTable(Booking b)
+    {
+        var slots = b.BookingSlots.OrderBy(bs => bs.TimeSlot.StartTime).ToList();
+        var first = slots[0].TimeSlot;
+
+        // One table row: bold label on a grey background, HTML-encoded value
+        string Row(string label, string value) =>
+            $"<tr><td style='border: 1px solid #ccc; padding: 8px; background: #f2f2f2; font-weight: bold'>{label}</td>" +
+            $"<td style='border: 1px solid #ccc; padding: 8px'>{WebUtility.HtmlEncode(value)}</td></tr>";
+
+        var rows = Row("Booking ID", b.Id.ToString()) +
+                   Row("Facility", first.Facility.Name) +
+                   Row("Date", first.Date.ToString("dd MMM yyyy (ddd)"));
+
+        foreach (var bs in slots)
+        {
+            rows += Row($"{bs.TimeSlot.StartTime:HH:mm} - {bs.TimeSlot.EndTime:HH:mm}", $"RM {bs.Price:F2}");
+        }
+
+        rows += Row("Total", $"RM {b.Price:F2}");
+
+        return $"<table style='border-collapse: collapse'>{rows}</table>";
     }
 
 
