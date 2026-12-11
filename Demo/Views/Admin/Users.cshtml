@@ -37,15 +37,15 @@
                 <td>@status</td>
                 <td>
                     <div class="actions">
-                        @if (user.IsBlocked || isTemporarilyLocked || user.FailedAttempts > 0)
+                        @if (user.Role == UserRole.student || user.Role == UserRole.@public)
                         {
-                            <form asp-action="Unblock" method="post">
-                                <input type="hidden" name="email" value="@user.Email">
-                                <button type="submit">Unblock and reset</button>
-                            </form>
-                        }
-                        @if (user.Role != UserRole.admin)
-                        {
+                            if (user.IsBlocked || isTemporarilyLocked || user.FailedAttempts > 0)
+                            {
+                                <form asp-action="Unblock" method="post">
+                                    <input type="hidden" name="email" value="@user.Email">
+                                    <button type="submit">Unblock and reset</button>
+                                </form>
+                            }
                             <a href="/Admin/Update?email=@user.Email">Edit</a>
 
                             if (!user.IsBlocked)

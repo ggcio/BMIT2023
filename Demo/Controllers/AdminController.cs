@@ -16,6 +16,21 @@ public class AdminController(DB db, Helper hp, IConfiguration config) : Controll
                email[(atIndex + 1)..].Equals(domain, StringComparison.OrdinalIgnoreCase);
     }
 
+    // Students and public: any admin. Admins: only the Super Admin. The Super Admin: nobody.
+    private bool CanManage(User target)
+    {
+        if (target.Role == UserRole.superAdmin) return false;
+        if (target.Role == UserRole.admin) return User.IsInRole("superAdmin");
+        return true;
+    }
+
+    // The list to go back to (only the Super Admin can open Admins)
+    private string ListFor(User target)
+    {
+        bool isAdminAccount = target.Role == UserRole.admin || target.Role == UserRole.superAdmin;
+        return isAdminAccount && User.IsInRole("superAdmin") ? nameof(Admins) : nameof(Users);
+    }
+
     // GET: Admin/Insert
     public IActionResult Insert()
     {
@@ -64,12 +79,13 @@ public class AdminController(DB db, Helper hp, IConfiguration config) : Controll
             return RedirectToAction(nameof(Users));
         }
 
-        if (user.Role == UserRole.admin)
+        if (!CanManage(user))
         {
-            TempData["Info"] = "Admin accounts cannot be changed here.";
-            return RedirectToAction(nameof(Users));
+            TempData["Info"] = "This account cannot be changed here.";
+            return RedirectToAction(ListFor(user));
         }
 
+        ViewBag.Back = ListFor(user);
         return View(new AdminUserUpdateVM { Email = user.Email, Name = user.Name });
     }
 
@@ -87,10 +103,10 @@ public class AdminController(DB db, Helper hp, IConfiguration config) : Controll
             return RedirectToAction(nameof(Users));
         }
 
-        if (user.Role == UserRole.admin)
+        if (!CanManage(user))
         {
-            TempData["Info"] = "Admin accounts cannot be changed here.";
-            return RedirectToAction(nameof(Users));
+            TempData["Info"] = "This account cannot be changed here.";
+            return RedirectToAction(ListFor(user));
         }
 
         if (ModelState.IsValid)
@@ -99,9 +115,10 @@ public class AdminController(DB db, Helper hp, IConfiguration config) : Controll
             db.SaveChanges();
 
             TempData["Info"] = "User updated.";
-            return RedirectToAction(nameof(Users));
+            return RedirectToAction(ListFor(user));
         }
 
+        ViewBag.Back = ListFor(user);
         return View(vm);
     }
 
@@ -180,13 +197,19 @@ public class AdminController(DB db, Helper hp, IConfiguration config) : Controll
             return RedirectToAction(nameof(Users));
         }
 
+        if (!CanManage(user))
+        {
+            TempData["Info"] = "This account cannot be changed here.";
+            return RedirectToAction(ListFor(user));
+        }
+
         user.IsBlocked = false;
         user.FailedAttempts = 0;
         user.LockedUntil = null;
         db.SaveChanges();
 
         TempData["Info"] = $"{user.Email} has been unblocked.";
-        return RedirectToAction(nameof(Users));
+        return RedirectToAction(ListFor(user));
     }
 
     // POST: Admin/Block
@@ -199,10 +222,12 @@ public class AdminController(DB db, Helper hp, IConfiguration config) : Controll
         if (user == null)
         {
             TempData["Info"] = "User account not found.";
+            return RedirectToAction(nameof(Users));
         }
-        else if (user.Role == UserRole.admin)
+
+        if (!CanManage(user))
         {
-            TempData["Info"] = "Admin accounts cannot be changed here.";
+            TempData["Info"] = "This account cannot be changed here.";
         }
         else
         {
@@ -212,7 +237,7 @@ public class AdminController(DB db, Helper hp, IConfiguration config) : Controll
             TempData["Info"] = $"{user.Email} has been blocked.";
         }
 
-        return RedirectToAction(nameof(Users));
+        return RedirectToAction(ListFor(user));
     }
 
     // POST: Admin/Delete
@@ -225,10 +250,12 @@ public class AdminController(DB db, Helper hp, IConfiguration config) : Controll
         if (user == null)
         {
             TempData["Info"] = "User account not found.";
+            return RedirectToAction(nameof(Users));
         }
-        else if (user.Role == UserRole.admin)
+
+        if (!CanManage(user))
         {
-            TempData["Info"] = "Admin accounts cannot be changed here.";
+            TempData["Info"] = "This account cannot be changed here.";
         }
         else if (db.Bookings.Any(b => b.MemberEmail == user.Email))
         {
@@ -249,6 +276,6 @@ public class AdminController(DB db, Helper hp, IConfiguration config) : Controll
             TempData["Info"] = $"{user.Email} has been deleted.";
         }
 
-        return RedirectToAction(nameof(Users));
+        return RedirectToAction(ListFor(user));
     }
 }

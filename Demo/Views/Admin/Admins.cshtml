@@ -16,6 +16,7 @@
             <th>Role</th>
             <th>Failed Attempts</th>
             <th>Account Status</th>
+            <th></th>
         </tr>
     </thead>
     <tbody>
@@ -34,6 +35,33 @@
                 <td>@(user.Role == UserRole.superAdmin ? "Super Admin" : "Admin")</td>
                 <td>@user.FailedAttempts</td>
                 <td>@status</td>
+                <td>
+                    <div class="actions">
+                        @if (user.Role == UserRole.admin)
+                        {
+                            if (user.IsBlocked || isTemporarilyLocked || user.FailedAttempts > 0)
+                            {
+                                <form asp-action="Unblock" method="post">
+                                    <input type="hidden" name="email" value="@user.Email">
+                                    <button type="submit">Unblock and reset</button>
+                                </form>
+                            }
+                            <a href="/Admin/Update?email=@user.Email">Edit</a>
+
+                            if (!user.IsBlocked)
+                            {
+                                <form asp-action="Block" method="post">
+                                    <input type="hidden" name="email" value="@user.Email">
+                                    <button type="submit" onclick="return confirm('Block @user.Email?')">Block</button>
+                                </form>
+                            }
+                            <form asp-action="Delete" method="post">
+                                <input type="hidden" name="email" value="@user.Email">
+                                <button type="submit" onclick="return confirm('Delete @user.Email? This cannot be undone.')">Delete</button>
+                            </form>
+                        }
+                    </div>
+                </td>
             </tr>
         }
     </tbody>
