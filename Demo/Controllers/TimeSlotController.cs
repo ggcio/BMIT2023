@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Demo.Controllers;
 
-[Authorize(Roles = "admin")]
+[Authorize(Roles = "admin,superAdmin")]
 public class TimeSlotController(DB db) : Controller
 {
     // GET: TimeSlot/Index

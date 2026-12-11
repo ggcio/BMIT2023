@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Demo.Controllers;
 
-[Authorize(Roles = "admin")]
+[Authorize(Roles = "admin,superAdmin")]
 public class ReportController(DB db, Helper hp) : Controller
 {
     // Fill in the defaults and work out the date range.

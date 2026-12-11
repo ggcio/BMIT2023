@@ -101,3 +101,24 @@ $(document).on('click', '[data-show-password]', e => {
     $(b).html(show ? eyeOffIcon : eyeIcon);
     b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
 });
+
+// Password requirements checklist: the list names its input in data-password-rules
+// (same character classes as the [RegularExpression] in ViewModels.cs)
+const passwordRules = {
+    length: v => v.length >= 8 && v.length <= 50,
+    lower:  v => /[a-z]/.test(v),
+    upper:  v => /[A-Z]/.test(v),
+    number: v => /[0-9]/.test(v),
+    symbol: v => /[^A-Za-z0-9]/.test(v),
+};
+
+$('[data-password-rules]').each((i, list) => {
+    $('#' + list.dataset.passwordRules).on('input', e => {
+        const v = e.target.value;
+        $(list).find('[data-rule]').each((j, li) => {
+            const met = passwordRules[li.dataset.rule](v);
+            $(li).toggleClass('met', met);
+            $(li).find('.mark').text(met ? '✓' : '✗');
+        });
+    });
+});

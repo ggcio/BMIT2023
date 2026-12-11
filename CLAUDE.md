@@ -42,12 +42,13 @@ These rules override your defaults. Follow the prompt exactly and keep the code 
 ## Naming (follow master, do not rename)
 
 - One `User` class (key `Email`, fields `Password`, `Name`, `Role`, `PhotoURL`, login and verification fields). There are no `Admin` or `Member` subclasses and no separate student fields.
-- `UserRole` enum: `student`, `public`, `admin` (lowercase). The cookie Role claim is the enum name, so role strings in `[Authorize(Roles = "...")]` are lowercase too: `"admin"`, `"student,public"`.
+- `UserRole` enum: `student`, `public`, `admin`, `superAdmin` (0 to 3, spelled exactly like this). The cookie Role claim is the enum name, so role strings in `[Authorize(Roles = "...")]` match it exactly: `"admin,superAdmin"`, `"student,public"`, `"superAdmin"`.
 - `Booking` has `MemberEmail` (foreign key) and the navigation property `User`. Keep the name `MemberEmail`. Use `User`, not `Member`, everywhere else in code.
 
 ## Roles
 
-- `admin`: manages users, facilities, time slots and bookings. A `SuperAdmin` role is postponed. Do not add it unless a prompt says so.
+- `admin`: manages users, facilities, time slots and bookings.
+- `superAdmin`: one seeded account (`sa@gmail.com`). It has all admin powers plus admin account management (Manage Admins). Every admin page allows `"admin,superAdmin"`. No other Super Admin can be created, and the Super Admin account cannot be edited, blocked or deleted.
 - Visitor (not logged in): can browse the facility catalog and facility details, like a shopping site. Booking requires login.
 - `student` and `public`: browse, book, pay (students do not pay) and view own booking history.
 - Student status comes from the email domain at registration (`StudentEmailDomain` in `AccountController`). There is no apply or approve step. A student email gives role `student`; any other email gives `public`.

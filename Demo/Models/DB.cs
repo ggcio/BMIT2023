@@ -26,7 +26,8 @@ public enum UserRole
 {
     student,
     @public,
-    admin
+    admin,
+    superAdmin
 }
 
 public class User

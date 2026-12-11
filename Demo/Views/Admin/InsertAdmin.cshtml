@@ -1,0 +1,53 @@
+@model AdminUserInsertVM
+
+@{
+    ViewBag.Title = "Admin | Add Admin";
+}
+
+<form class="form" method="post">
+    <div asp-validation-summary="ModelOnly"></div>
+
+    <label asp-for="Email"></label>
+    <input asp-for="Email" data-trim autofocus>
+    <span asp-validation-for="Email"></span>
+
+    <label asp-for="Name"></label>
+    <input asp-for="Name" data-trim>
+    <span asp-validation-for="Name"></span>
+
+    <label asp-for="Password"></label>
+    <div class="password-box">
+        <input asp-for="Password">
+        <button type="button" data-show-password aria-label="Show password"></button>
+    </div>
+    <span asp-validation-for="Password"></span>
+
+    <span></span>
+    <div class="password-rules" data-password-rules="Password" aria-live="polite">
+        <p>Password requirements:</p>
+        <ul>
+            <li data-rule="length"><span class="mark">✗</span> At least 8 characters (max 50)</li>
+            <li data-rule="lower"><span class="mark">✗</span> Contains a lowercase letter</li>
+            <li data-rule="upper"><span class="mark">✗</span> Contains an uppercase letter</li>
+            <li data-rule="number"><span class="mark">✗</span> Contains a number</li>
+            <li data-rule="symbol"><span class="mark">✗</span> Contains a symbol (e.g. @@#$%)</li>
+        </ul>
+    </div>
+    <span></span>
+
+    <label asp-for="Confirm"></label>
+    <div class="password-box">
+        <input asp-for="Confirm">
+        <button type="button" data-show-password aria-label="Show password"></button>
+    </div>
+    <span asp-validation-for="Confirm"></span>
+
+    <section>
+        <button>Submit</button>
+        <button type="reset">Reset</button>
+    </section>
+</form>
+
+<p>
+    <a href="/Admin/Admins" class="btn secondary">Back to Manage Admins</a>
+</p>

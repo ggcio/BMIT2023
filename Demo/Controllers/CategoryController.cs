@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Demo.Controllers;
 
-[Authorize(Roles = "admin")]
+[Authorize(Roles = "admin,superAdmin")]
 public class CategoryController(DB db) : Controller
 {
     // GET: Category/Index

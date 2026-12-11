@@ -19,6 +19,7 @@
         // Current controller, used to underline the current section
         string c = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
         bool isMember = User.IsInRole("student") || User.IsInRole("public");
+        bool isAdmin = User.IsInRole("admin") || User.IsInRole("superAdmin");
     }
 
     <header>
@@ -31,12 +32,16 @@
             {
                 <a href="/History" class="@(c == "History" ? "active" : "")">My Bookings</a>
             }
-            @if (User.IsInRole("admin"))
+            @if (isAdmin)
             {
                 <details class="dropdown @(c is "Admin" or "Category" or "Facility" or "TimeSlot" ? "active" : "")">
                     <summary>Manage</summary>
                     <div class="menu">
                         <a href="/Admin/Users">Users</a>
+                        @if (User.IsInRole("superAdmin"))
+                        {
+                            <a href="/Admin/Admins">Manage Admins</a>
+                        }
                         <a href="/Category">Categories</a>
                         <a href="/Facility">Facilities</a>
                         <a href="/TimeSlot">Time Slots</a>
@@ -57,7 +62,7 @@
             @if (User.Identity!.IsAuthenticated)
             {
                 string email = User.Identity.Name ?? "";
-                string role = User.IsInRole("admin") ? "Admin" : User.IsInRole("student") ? "Student" : "Public";
+                string role = User.IsInRole("superAdmin") ? "Super Admin" : User.IsInRole("admin") ? "Admin" : User.IsInRole("student") ? "Student" : "Public";
 
                 // Photo for student and public only; admin (or no photo) shows the first letter
                 string? photoURL = isMember ? db.Users.Find(email)?.PhotoURL : null;
