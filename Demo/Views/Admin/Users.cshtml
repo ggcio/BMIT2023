@@ -46,7 +46,7 @@
                                     <button type="submit">Unblock and reset</button>
                                 </form>
                             }
-                            <a href="/Admin/Update?email=@user.Email">Edit</a>
+                            <button type="button" data-get="/Admin/Update?email=@user.Email">Edit</button>
 
                             if (!user.IsBlocked)
                             {
