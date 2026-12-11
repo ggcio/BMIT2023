@@ -275,6 +275,14 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
     [Authorize(Roles = "student,public")]
     public async Task<IActionResult> Create(string? slotIds, int? slotId)
     {
+        // A blocked account cannot book (it may still be logged in from before it was blocked)
+        if (db.Users.Find(User.Identity!.Name)?.IsBlocked == true)
+        {
+            await hp.SignOut();
+            TempData["Info"] = "Your account is blocked. Please contact an administrator.";
+            return Redirect("/Account/Login");
+        }
+
         slotIds ??= slotId?.ToString();
 
         var own = GetOwnBooking(slotIds);
@@ -314,6 +322,14 @@ public class BookingController(DB db, IConfiguration cf, Helper hp) : Controller
     [HttpPost]
     public async Task<IActionResult> Create(BookingVM vm)
     {
+        // A blocked account cannot book (it may still be logged in from before it was blocked)
+        if (db.Users.Find(User.Identity!.Name)?.IsBlocked == true)
+        {
+            await hp.SignOut();
+            TempData["Info"] = "Your account is blocked. Please contact an administrator.";
+            return Redirect("/Account/Login");
+        }
+
         var own = GetOwnBooking(vm.SlotIds);
 
         if (own != null)
