@@ -18,23 +18,27 @@
     @{
         // Current controller, used to underline the current section
         string c = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+        string a = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
         bool isMember = User.IsInRole("student") || User.IsInRole("public");
         bool isAdmin = User.IsInRole("admin") || User.IsInRole("superAdmin");
+        bool isAdminHome = c == "Admin" && a == "Index";
+        bool isManagePage = c is "Category" or "Facility" or "TimeSlot" ||
+                            (c == "Admin" && !isAdminHome);
     }
 
     <header>
         <h1><a href="@(isAdmin ? "/Admin" : "/")">Campus Sports Facility Reservation</a></h1>
 
         <nav>
-            <a href="/Catalog" class="@(c == "Catalog" ? "active" : "")">Facilities</a>
-
             @if (isMember)
             {
+                <a href="/Catalog" class="@(c == "Catalog" ? "active" : "")">Facilities</a>
                 <a href="/History" class="@(c == "History" ? "active" : "")">My Bookings</a>
             }
             @if (isAdmin)
             {
-                <details class="dropdown @(c is "Admin" or "Category" or "Facility" or "TimeSlot" ? "active" : "")">
+                <a href="/Admin" class="@(isAdminHome ? "active" : "")">Home</a>
+                <details class="dropdown @(isManagePage ? "active" : "")">
                     <summary>Manage</summary>
                     <div class="menu">
                         <a href="/Admin/Users">Users</a>
