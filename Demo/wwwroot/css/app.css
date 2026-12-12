@@ -1082,7 +1082,7 @@ button.history-close:hover {
     color: var(--muted);
 }
 
-.staff-login {
+.sneaky-login {
     margin-left: 12px;
     color: var(--surface);
     font-size: 0.85em;

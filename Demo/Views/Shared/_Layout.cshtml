@@ -114,7 +114,14 @@
         Copyrighted &copy; @DateTime.Today.Year
         @if (!User.Identity.IsAuthenticated)
         {
-            <a href="/Admin/Login" class="staff-login">Staff login</a>
+            @if (ViewBag.AdminPage == true)
+            {
+                <a href="/Account/Login" class="sneaky-login">Member login</a>
+            }
+            else
+            {
+                <a href="/Admin/Login" class="sneaky-login">Staff login</a>
+            }
         }
     </footer>
 
